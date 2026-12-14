@@ -24,11 +24,28 @@ Use instructions to set the assistant’s behavior. Keep API keys on the server.
 
 ![Creating an Ollama agent with Gemma and a one-word response instruction](assets/new-model-agent.png)
 
+For a model that supports function calling, optionally check **Use built-in
+MCP tools**. This enables arithmetic, date differences and UTC time. Try
+“Use calculate to multiply 1387 by 642.” Expand **Run details** to see
+which tools ran and whether each call succeeded.
+
 Choose **Create agent** and **Start session**. In this example, Gemma answered
 “Lisbon” and used the session history to identify the country in a follow-up.
 The provider receives up to 12 previous messages from the same chat.
 
 ![The new agent using context from the previous question](assets/native-chat.png)
+
+## Limit access to external tools
+
+Once an operator [configures an MCP server](https://github.com/moiraweave-labs/moiraweave/tree/main/examples/mcp),
+select it under **Tool source** in **New agent**. Check only the tools the
+agent needs. Changing servers clears the selection. External servers receive
+tool arguments, and the model provider receives the results.
+
+In this example, the agent checked stock for SKU A17. **Run details** shows
+the server, the tool and the outcome alongside the answer.
+
+![A successful inventory stock lookup returning 327 units](assets/mcp-inventory.png)
 
 ## Features
 

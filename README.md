@@ -24,6 +24,11 @@ Use instructions to set the assistant’s behavior. Keep API keys on the server.
 
 ![Creating an Ollama agent with Gemma and a one-word response instruction](assets/new-model-agent.png)
 
+For a model that supports function calling, optionally check **Use built-in
+MCP tools**. This enables arithmetic, date differences and UTC time. Try
+“Use calculate to multiply 1387 by 642.” Expand **Run details** to see
+which tools ran and whether each call succeeded.
+
 Choose **Create agent** and **Start session**. In this example, Gemma answered
 “Lisbon” and used the session history to identify the country in a follow-up.
 The provider receives up to 12 previous messages from the same chat.

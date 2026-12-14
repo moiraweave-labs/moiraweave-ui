@@ -92,7 +92,7 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
           const read = (key: string) => String(fields.get(key) || "").trim();
-          create.mutate({ name: read("name"), provider: read("provider"), model: read("model"), instructions: read("instructions") });
+          create.mutate({ name: read("name"), provider: read("provider"), model: read("model"), instructions: read("instructions"), mcp_enabled: fields.has("mcp") });
         }}>
           {providers.isLoading && <p role="status">Checking configured providers…</p>}
           {providers.error && <p role="alert">Could not load providers. Check that the gateway supports model agents.</p>}
@@ -113,6 +113,15 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
             <ModelPicker key={provider} provider={provider} />
             <label className="block">Instructions <span className="text-slate-400">(optional)</span>
               <textarea name="instructions" className={field} rows={4} maxLength={8000} placeholder="Summarize changes for release notes. Flag breaking changes first." />
+            </label>
+            <label className="flex items-start gap-2.5 rounded-md border border-slate-700 px-3 py-2.5">
+              <input type="checkbox" name="mcp" className="mt-1 accent-emerald-400" />
+              <span>
+                <span className="block font-medium">Use built-in MCP tools</span>
+                <span className="mt-1 block text-xs text-slate-400">
+                  Arithmetic, days between dates and UTC time. Requires a model that supports tool calls.
+                </span>
+              </span>
             </label>
             <p className="text-xs text-slate-400">The provider receives these instructions and up to 12 prior messages from this session. Keep credentials out of instructions.</p>
             {create.error && <ErrorMessage error={create.error} fallback="Unable to create the agent." />}

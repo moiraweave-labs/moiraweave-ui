@@ -37,6 +37,7 @@ export function AgentTurnDetails({
   const timeline = mergeTurnEvents(events.data || [], message?.latest_event)
     .sort((left, right) => right.timestamp.localeCompare(left.timestamp))
     .slice(0, 4);
+  const toolCalls = events.data?.filter((event) => event.type === "executor.agent.tool") ?? [];
   const producedArtifacts = artifacts.data || [];
 
   return (
@@ -72,6 +73,18 @@ export function AgentTurnDetails({
           </Link>
         </div>
       </div>
+
+      {toolCalls.length > 0 && (
+        <section aria-label="MCP tools used" className="mb-4 space-y-1 text-xs">
+          <h3 className="mb-2 font-semibold text-slate-300">MCP tools used</h3>
+          {toolCalls.map((event) => (
+            <div key={event.id} className="flex items-center justify-between gap-2">
+              <code>{String(event.data.tool ?? event.message)}</code>
+              <StateBadge state={event.data.success ? "succeeded" : "failed"} />
+            </div>
+          ))}
+        </section>
+      )}
 
       {stream && (
         <div

@@ -1905,11 +1905,14 @@ test("creates a model agent and switches the console to it", async ({ page }) =>
   await picker.selectOption("gemma4:12b");
   await dialog.getByRole("button", { name: "Refresh models" }).click();
   await expect(picker).toHaveValue("gemma4:12b");
+  const tools = dialog.getByRole("checkbox", { name: /Use built-in MCP tools/ });
+  await expect(tools).not.toBeChecked();
+  await tools.check();
   await dialog.getByLabel("Instructions").fill("Answer in Spanish.");
   const sent = page.waitForRequest("**/v1/model-agents");
   await dialog.getByRole("button", { name: "Create agent" }).click();
   expect((await sent).postDataJSON()).toEqual({
-    name: "analyst", provider: "ollama", model: "gemma4:12b", instructions: "Answer in Spanish."
+    name: "analyst", provider: "ollama", model: "gemma4:12b", instructions: "Answer in Spanish.", mcp_enabled: true
   });
   await expect(dialog).toBeHidden();
   await expect(page.getByLabel("Select Agent")).toHaveValue("analyst");

@@ -646,6 +646,25 @@ async function mockApi(
       return;
     }
 
+    if (path === "/v1/model-providers") {
+      await json(["ollama", "openai"]);
+      return;
+    }
+    if (path === "/v1/model-agents" && method === "POST") {
+      const payload = request.postDataJSON();
+      const workload = {
+        ...demoWorkload, name: payload.name,
+        manifest: { spec: { type: "agent-service", agent: { adapter: payload.provider, model: payload.model } } }
+      };
+      workloads.push(workload);
+      await json(workload, 201);
+      return;
+    }
+    if (path === "/v1/agents/analyst/sessions" && method === "GET") {
+      await json([]);
+      return;
+    }
+
     if (path === "/v1/workloads" && method === "GET") {
       if (options.workloadsFailure) {
         await json({ detail: "workload index unavailable" }, 503);
@@ -1854,4 +1873,27 @@ test("anchors a short conversation above the composer and follows viewport chang
       return bottom ? Math.abs(node.getBoundingClientRect().bottom - bottom.getBoundingClientRect().bottom) : Infinity;
     })).toBeLessThan(30);
   }
+});
+
+test("creates a model agent and switches the console to it", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "New workload" })).toBeVisible();
+  await page.goto("/agents");
+  await page.getByRole("button", { name: "New agent", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Agent name").fill("analyst");
+  await dialog.getByLabel("Provider").selectOption("ollama");
+  await dialog.getByLabel("Model ID").fill("gemma4:12b");
+  await dialog.getByLabel("Instructions").fill("Answer in Spanish.");
+  const sent = page.waitForRequest("**/v1/model-agents");
+  await dialog.getByRole("button", { name: "Create agent" }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    name: "analyst", provider: "ollama", model: "gemma4:12b", instructions: "Answer in Spanish."
+  });
+  await expect(dialog).toBeHidden();
+  await expect(page.getByLabel("Select Agent")).toHaveValue("analyst");
+  await expect(page.getByText("No sessions yet")).toBeVisible();
 });

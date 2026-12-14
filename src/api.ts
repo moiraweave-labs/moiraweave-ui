@@ -476,6 +476,9 @@ export const api = {
         ...(teamId ? { team_id: teamId } : {})
       })
     }),
+  modelProviders: () => request<string[]>("/v1/model-providers"),
+  createModelAgent: (body: { name: string; provider: string; model: string; instructions: string }) =>
+    request<WorkloadInfo>("/v1/model-agents", { method: "POST", body: JSON.stringify(body) }),
   registerWorkload: (manifest: Record<string, unknown>) =>
     request<WorkloadInfo>("/v1/workloads", {
       method: "POST",

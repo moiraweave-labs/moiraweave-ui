@@ -193,3 +193,8 @@ function objectValue(value: unknown): Record<string, unknown> {
     ? (value as Record<string, unknown>)
     : {};
 }
+
+export function isDemoAgent(manifest?: Record<string, unknown>): boolean {
+  const metadata = objectValue(manifest?.metadata);
+  return objectValue(metadata.labels)["moiraweave.io/template"] === "demo-agent";
+}

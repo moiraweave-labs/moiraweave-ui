@@ -54,21 +54,21 @@ export function ArtifactDetails({ artifact }: { artifact: Artifact }) {
       action={
         <div className="flex gap-2">
           <button
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
             onClick={() => void navigator.clipboard.writeText(artifact.uri)}
           >
             <Clipboard className="h-3 w-3" />
             URI
           </button>
           <button
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
             onClick={() => void navigator.clipboard.writeText(metadataText)}
           >
             <Clipboard className="h-3 w-3" />
             Metadata
           </button>
           <button
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
             onClick={() => download.mutate()}
             disabled={!canServeContent || download.isPending}
           >
@@ -81,7 +81,7 @@ export function ArtifactDetails({ artifact }: { artifact: Artifact }) {
       <div className="space-y-4 p-5 text-xs">
         <div>
           <div className="font-bold text-slate-200">{artifact.name}</div>
-          <div className="mt-1 break-all font-mono text-[10px] text-slate-500">{artifact.uri}</div>
+          <div className="mt-1 break-all font-mono text-xs text-slate-500">{artifact.uri}</div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Metric
@@ -137,47 +137,47 @@ export function ArtifactDetails({ artifact }: { artifact: Artifact }) {
           <Metric label="Created" value={<span className="text-slate-400">{formatDate(artifact.created_at)}</span>} />
         </div>
         <div>
-          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="mb-2 block text-xs font-bold tracking-normal text-slate-500">
             Metadata Preview
           </span>
           {hasMetadata ? (
-            <pre className="max-h-72 overflow-auto rounded-lg border border-slate-900 bg-[#050811] p-4 font-mono text-[10px] leading-normal text-emerald-400/90">
+            <pre className="max-h-72 overflow-auto rounded-lg border border-slate-900 bg-canvas p-4 font-mono text-xs leading-normal text-emerald-400/90">
               {metadataText}
             </pre>
           ) : (
-            <div className="rounded-lg border border-slate-800 bg-[#050811] p-4 text-center text-xs text-slate-500">
+            <div className="rounded-lg border border-slate-800 bg-canvas p-4 text-center text-xs text-slate-500">
               No artifact metadata recorded
             </div>
           )}
         </div>
         <div>
-          <span className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <span className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-normal text-slate-500">
             <FileText className="h-3 w-3" />
             Content Preview
           </span>
           {!canServeContent ? (
-            <div className="rounded-lg border border-slate-800 bg-[#050811] p-4 text-center text-xs text-slate-500">
+            <div className="rounded-lg border border-slate-800 bg-canvas p-4 text-center text-xs text-slate-500">
               This artifact URI is not served by the API. Use the runtime or
               external storage owner to inspect it.
             </div>
           ) : preview.isLoading ? (
-            <div className="rounded-lg border border-slate-800 bg-[#050811] p-4 text-center text-xs text-slate-500">
+            <div className="rounded-lg border border-slate-800 bg-canvas p-4 text-center text-xs text-slate-500">
               Loading preview...
             </div>
           ) : preview.data ? (
             <div className="space-y-2">
-              <pre className="max-h-72 overflow-auto rounded-lg border border-slate-900 bg-[#050811] p-4 font-mono text-[10px] leading-normal text-sky-300/90">
+              <pre className="max-h-72 overflow-auto rounded-lg border border-slate-900 bg-canvas p-4 font-mono text-xs leading-normal text-sky-300/90">
                 {preview.data.text}
               </pre>
               {preview.data.truncated && (
-                <div className="text-[10px] text-amber-300">
+                <div className="text-xs text-amber-300">
                   Preview truncated. Full file size:{" "}
                   {formatBytes(preview.data.size_bytes)}.
                 </div>
               )}
             </div>
           ) : (
-            <div className="rounded-lg border border-slate-800 bg-[#050811] p-4 text-center text-xs text-slate-500">
+            <div className="rounded-lg border border-slate-800 bg-canvas p-4 text-center text-xs text-slate-500">
               Preview unavailable for this file. The content may be binary,
               missing, or outside the configured artifact storage.
             </div>

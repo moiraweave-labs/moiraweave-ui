@@ -16,7 +16,7 @@ import {
   RefreshCcw,
   Send
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, streamRunEvents } from "../api";
@@ -41,6 +41,7 @@ import {
 import { MessageBubble } from "../components/MessageBubble";
 import {
   agentChannels,
+  isDemoAgent,
   agentRuntimeSummary,
   formatDate,
   isActiveRunStatus,
@@ -344,9 +345,17 @@ export function AgentConsole() {
     }
   });
 
+  const diagnostics = useRef<HTMLDetailsElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
+  const lastMessage = filteredHistory[filteredHistory.length - 1]?.message_id;
+  useEffect(() => {
+    const node = transcript.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [selected?.session_id, lastMessage]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (canOperate && selected && message.trim()) send.mutate();
+    if (canOperate && selected && !send.isPending && message.trim()) send.mutate();
   }
 
   function selectSession(session: AgentSession) {
@@ -361,14 +370,14 @@ export function AgentConsole() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+    <div className="agent-layout grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
       <Panel
-        title="Agent Sessions"
+        title="Sessions"
         action={
           <button
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors disabled:opacity-50"
             onClick={() => create.mutate()}
-            disabled={!canOperate || !agent}
+            disabled={!canOperate || !agent || create.isPending}
           >
             <Play className="h-3 w-3" />
             New Session
@@ -398,10 +407,10 @@ export function AgentConsole() {
             />
           )}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Select Agent</label>
+            <label htmlFor="agent-picker" className="block text-xs font-bold tracking-normal text-slate-400 mb-1.5">Select Agent</label>
             <select
-              className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 focus:border-slate-700 outline-none"
-              value={agent}
+              className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 focus:border-slate-700 outline-none"
+              id="agent-picker" value={agent}
               onChange={(event) => {
                 const nextAgent = event.target.value;
                 setAgent(nextAgent);
@@ -418,14 +427,14 @@ export function AgentConsole() {
             </select>
           </div>
 
-          <div className="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+          <div className="space-y-1.5 max-h-32 lg:max-h-[360px] overflow-y-auto pr-1">
             {workloads.data && agents.length === 0 && (
-              <div className="rounded-lg border border-dashed border-slate-800 bg-[#090d16]/40 p-4 text-center">
+              <div className="rounded-lg border border-dashed border-slate-800 bg-inset/40 p-4 text-center">
                 <div className="text-xs font-semibold text-slate-300">
                   No agent workloads yet
                 </div>
                 <Link
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-600"
                   to="/"
                 >
                   <Plus className="h-3 w-3" />
@@ -435,26 +444,27 @@ export function AgentConsole() {
             )}
             {sessionItems.map((session) => (
               <button
+                aria-pressed={selected?.session_id === session.session_id}
                 key={session.session_id}
                 className={`block w-full rounded-lg border px-3.5 py-2.5 text-left transition-all ${
                   selected?.session_id === session.session_id
                     ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-400"
-                    : "border-slate-800/80 bg-[#0e1322]/20 text-slate-300 hover:bg-slate-800/30"
+                    : "border-slate-800/80 bg-panel/20 text-slate-300 hover:bg-slate-800/30"
                 }`}
                 onClick={() => selectSession(session)}
               >
                 <div className="flex justify-between items-center">
                   <span className="block font-mono text-xs font-semibold">{session.session_id.slice(0, 8)}</span>
-                  <span className="text-[10px] text-slate-500 font-medium">{formatDate(session.created_at).split(",")[1]?.trim() || "-"}</span>
+                  <span className="text-xs text-slate-500 font-medium">{formatDate(session.created_at).split(",")[1]?.trim() || "-"}</span>
                 </div>
-                <span className="block text-[10px] text-slate-500 mt-0.5">{formatDate(session.created_at).split(",")[0]}</span>
+                <span className="block text-xs text-slate-500 mt-0.5">{formatDate(session.created_at).split(",")[0]}</span>
               </button>
             ))}
             {sessions.data && sessionItems.length === 0 && agent && (
-              <div className="rounded-lg border border-dashed border-slate-800 bg-[#090d16]/40 p-4 text-center">
+              <div className="rounded-lg border border-dashed border-slate-800 bg-inset/40 p-4 text-center">
                 <div className="text-xs font-semibold text-slate-300">No sessions yet</div>
                 <button
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-600 disabled:opacity-50"
                   onClick={() => create.mutate()}
                   disabled={!canOperate || create.isPending}
                 >
@@ -478,19 +488,21 @@ export function AgentConsole() {
             )}
           </div>
 
+          <details className="disclosure">
+            <summary>Channels and permissions</summary>
           <div className="space-y-3 border-t border-slate-800 pt-4">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Channels</span>
-            <div className="rounded-lg border border-slate-800 bg-[#090d16]/60 p-3">
+            <span className="block text-xs font-bold tracking-normal text-slate-400">Channels</span>
+            <div className="rounded-lg border border-slate-800 bg-inset/60 p-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">MoiraWeave</span>
-                <span className="text-[10px] text-slate-500">API Gateway</span>
+                <span className="text-xs font-semibold tracking-normal text-slate-500">MoiraWeave</span>
+                <span className="text-xs text-slate-500">API Gateway</span>
               </div>
               <ChannelPills channels={channels.exposed} empty="No declared channels" tone="emerald" />
             </div>
-            <div className="rounded-lg border border-slate-800 bg-[#090d16]/60 p-3">
+            <div className="rounded-lg border border-slate-800 bg-inset/60 p-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Runtime-Owned</span>
-                <span className="text-[10px] text-slate-500">External</span>
+                <span className="text-xs font-semibold tracking-normal text-slate-500">Runtime-Owned</span>
+                <span className="text-xs text-slate-500">External</span>
               </div>
               <ChannelPills channels={channels.externalOwned} empty="None" tone="amber" />
             </div>
@@ -502,6 +514,7 @@ export function AgentConsole() {
               runtime={runtime}
             />
           )}
+          </details>
         </div>
       </Panel>
 
@@ -509,10 +522,10 @@ export function AgentConsole() {
         title={selected ? `Chat Session: ${selected.session_id.slice(0, 8)}` : "Chat Workspace"}
         action={
           <select
-            className="rounded-lg border border-slate-800 bg-[#090d16] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 outline-none focus:border-slate-700 disabled:opacity-50"
+            className="rounded-lg border border-slate-800 bg-inset px-2.5 py-1.5 text-xs font-semibold text-slate-300 outline-none focus:border-slate-700 disabled:opacity-50"
             disabled={!selected || historyItems.length === 0}
             onChange={(event) => setHistoryFilter(event.target.value as HistoryFilter)}
-            value={historyFilter}
+            aria-label="Filter messages" value={historyFilter}
           >
             <option value="all">All messages</option>
             <option value="active">Active runs</option>
@@ -521,8 +534,14 @@ export function AgentConsole() {
           </select>
         }
       >
-        <div className="flex min-h-[500px] flex-col bg-[#0b0f19]/25 rounded-b-xl border-t border-slate-900">
-          <div className="flex-1 space-y-4 overflow-y-auto p-5 max-h-[460px]">
+        <div className="conversation">
+          {isDemoAgent(selectedAgent?.manifest) && (
+            <p className="border-b border-line px-4 py-2 text-sm text-slate-400">
+              <strong className="font-medium text-emerald-300">Demo agent</strong> · Echoes your message and records a sample artifact. No AI model is connected.
+            </p>
+          )}
+          {selected && <AgentSessionHealthSummary health={sessionHealth.data} loading={sessionHealth.isLoading} />}
+          <div ref={transcript} className="transcript space-y-5" role="log" aria-label="Conversation">
             {history.error && (
               <ErrorMessage
                 error={history.error}
@@ -544,12 +563,97 @@ export function AgentConsole() {
             {cancelRun.error && (
               <ErrorMessage error={cancelRun.error} fallback="Unable to cancel run." />
             )}
-            {selected && (
-              <AgentSessionHealthSummary
-                health={sessionHealth.data}
-                loading={sessionHealth.isLoading}
-              />
+            {history.hasNextPage && (
+              <button
+                className="w-full rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800/60 disabled:opacity-50"
+                disabled={history.isFetchingNextPage}
+                onClick={() => history.fetchNextPage()}
+                type="button"
+              >
+                {history.isFetchingNextPage ? "Loading messages..." : "Load earlier messages"}
+              </button>
             )}
+            {filteredHistory.map((item, index) => (
+              <MessageBubble
+                key={item.message_id}
+                message={item}
+                hasReply={item.role === "user" && !!item.run_id && filteredHistory[index + 1]?.run_id === item.run_id}
+                selected={selectedRunMessage?.message_id === item.message_id}
+                onCancel={canOperate ? (runId) => cancelRun.mutate(runId) : undefined}
+                onInspect={(message) => {
+                  setSelectedMessageId(message.message_id);
+                  if (diagnostics.current) {
+                    diagnostics.current.open = true;
+                    diagnostics.current.scrollIntoView({ block: "nearest" });
+                  }
+                }}
+                onRetry={canOperate ? (text) => retry.mutate(text) : undefined}
+              />
+            ))}
+            {!selected && (
+              <div className="flex flex-col items-center justify-center h-full py-16 text-center text-slate-500">
+                <Bot className="h-10 w-10 text-slate-700 mb-2" />
+                <p className="text-sm font-semibold">Ready for Conversation</p>
+                <p className="text-xs text-slate-600 max-w-xs mt-1">
+                  {agent
+                    ? "Start a session to send your first message."
+                    : "Create or select an agent workload to start chatting."}
+                </p>
+                <div className="mt-4">
+                  {agent ? (
+                    <button
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-600 disabled:opacity-50"
+                      onClick={() => create.mutate()}
+                      disabled={!canOperate || create.isPending}
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      Start session
+                    </button>
+                  ) : (
+                    <Link
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-600"
+                      to="/"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Create agent workload
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+            {selected && historyMessages.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-16 text-center text-slate-500">
+                <MessageSquare className="h-8 w-8 text-slate-800 mb-1.5" />
+                <p className="text-xs font-medium">Send your first message.</p>
+              </div>
+            )}
+            {selected && historyItems.length > 0 && filteredHistory.length === 0 && (
+              <div className="rounded-lg border border-dashed border-slate-800 bg-inset/40 p-6 text-center text-xs text-slate-500">
+                No messages match this filter.
+              </div>
+            )}
+          </div>
+
+          <form className="flex gap-3 border-t border-slate-800/80 bg-panel/40 p-4" onSubmit={submit}>
+            <input
+              className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-inset px-4 py-2.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-slate-700 transition-colors"
+              aria-label="Message" value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              placeholder={selected ? `Message ${agent}...` : "Select a session"}
+              disabled={!canOperate || !selected}
+            />
+            <button
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-semibold text-slate-950 disabled:bg-slate-800 disabled:text-slate-600 transition-all shrink-0"
+              disabled={!canOperate || !selected || send.isPending || !message.trim()}
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>{send.isPending ? "Sending…" : "Send"}</span>
+            </button>
+          </form>
+          {selectedRunMessage && (
+            <details className="disclosure border-t border-line px-4" ref={diagnostics}>
+              <summary>Run details · {selectedRunMessage.run_id?.slice(0, 8)}</summary>
+              <div className="space-y-3 pb-4">
             <AgentRunSummary
               message={selectedRunMessage}
               activeRunCount={activeRunCount}
@@ -565,86 +669,9 @@ export function AgentConsole() {
                   : undefined
               }
             />
-            {history.hasNextPage && (
-              <button
-                className="w-full rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800/60 disabled:opacity-50"
-                disabled={history.isFetchingNextPage}
-                onClick={() => history.fetchNextPage()}
-                type="button"
-              >
-                {history.isFetchingNextPage ? "Loading messages..." : "Load earlier messages"}
-              </button>
-            )}
-            {filteredHistory.map((item) => (
-              <MessageBubble
-                key={item.message_id}
-                message={item}
-                selected={selectedRunMessage?.message_id === item.message_id}
-                onCancel={canOperate ? (runId) => cancelRun.mutate(runId) : undefined}
-                onInspect={(message) => setSelectedMessageId(message.message_id)}
-                onRetry={canOperate ? (text) => retry.mutate(text) : undefined}
-              />
-            ))}
-            {!selected && (
-              <div className="flex flex-col items-center justify-center h-full py-16 text-center text-slate-500">
-                <Bot className="h-10 w-10 text-slate-700 mb-2 animate-bounce" />
-                <p className="text-sm font-semibold">Ready for Conversation</p>
-                <p className="text-xs text-slate-600 max-w-xs mt-1">
-                  {agent
-                    ? "Start a session and the chat input will be ready immediately."
-                    : "Create or select an agent workload to start chatting."}
-                </p>
-                <div className="mt-4">
-                  {agent ? (
-                    <button
-                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
-                      onClick={() => create.mutate()}
-                      disabled={!canOperate || create.isPending}
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      Start session
-                    </button>
-                  ) : (
-                    <Link
-                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-600"
-                      to="/"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Create agent workload
-                    </Link>
-                  )}
-                </div>
               </div>
-            )}
-            {selected && historyMessages.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16 text-center text-slate-500">
-                <MessageSquare className="h-8 w-8 text-slate-800 mb-1.5" />
-                <p className="text-xs font-medium">Session initialized. Send a message to get started.</p>
-              </div>
-            )}
-            {selected && historyItems.length > 0 && filteredHistory.length === 0 && (
-              <div className="rounded-lg border border-dashed border-slate-800 bg-[#090d16]/40 p-6 text-center text-xs text-slate-500">
-                No messages match this filter.
-              </div>
-            )}
-          </div>
-
-          <form className="flex gap-3 border-t border-slate-800/80 bg-[#0e1322]/40 p-4" onSubmit={submit}>
-            <input
-              className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-[#090d16] px-4 py-2.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-slate-700 transition-colors"
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder={selected ? `Message ${agent}...` : "Select a session"}
-              disabled={!canOperate || !selected}
-            />
-            <button
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-semibold text-white disabled:bg-slate-800 disabled:text-slate-600 transition-all shadow-lg shadow-emerald-500/5 shrink-0"
-              disabled={!canOperate || !selected || !message.trim()}
-            >
-              <Send className="h-3.5 w-3.5" />
-              <span>Send</span>
-            </button>
-          </form>
+            </details>
+          )}
         </div>
       </Panel>
     </div>
@@ -662,7 +689,7 @@ function AgentRuntimeBoundarySummary({
     <div className="space-y-3 border-t border-slate-800 pt-4">
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-sky-400" />
-        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <span className="block text-xs font-bold tracking-normal text-slate-400">
           Runtime Boundary
         </span>
       </div>
@@ -670,12 +697,12 @@ function AgentRuntimeBoundarySummary({
         {runtime.fields.map((field) => (
           <div
             key={field.label}
-            className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-[#090d16]/60 px-3 py-2"
+            className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-inset/60 px-3 py-2"
           >
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-semibold tracking-normal text-slate-500">
               {field.label}
             </span>
-            <span className="min-w-0 break-words text-right font-mono text-[11px] text-slate-300">
+            <span className="min-w-0 break-words text-right font-mono text-xs text-slate-300">
               {field.value}
             </span>
           </div>
@@ -686,7 +713,7 @@ function AgentRuntimeBoundarySummary({
           {runtime.boundaryLabels.map((label) => (
             <span
               key={label}
-              className="rounded-md border border-sky-500/20 bg-sky-500/10 px-2 py-1 font-mono text-[10px] font-semibold text-sky-300"
+              className="rounded-md border border-sky-500/20 bg-sky-500/10 px-2 py-1 font-mono text-xs font-semibold text-sky-300"
             >
               {label}
             </span>
@@ -697,7 +724,7 @@ function AgentRuntimeBoundarySummary({
         {runtime.capabilities.map((capability) => (
           <span
             key={capability.label}
-            className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
+            className={`rounded-md border px-2 py-1 text-xs font-semibold ${
               capability.enabled
                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
                 : "border-slate-800 bg-slate-900/40 text-slate-500"
@@ -708,7 +735,7 @@ function AgentRuntimeBoundarySummary({
         ))}
       </div>
       {externalChannels.length > 0 && (
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-100">
+        <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
           <span className="font-semibold text-amber-200">External-owned channels:</span>{" "}
           {externalChannels.join(", ")} stay in the agent runtime. MoiraWeave
           supervises health, runs, and artifacts through the adapter when the
@@ -730,37 +757,10 @@ function AgentSessionHealthSummary({
   const status = health?.status || "checking";
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0e1322]/70 p-4 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-2 flex items-center gap-2">
-            <Bot className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Session Health
-            </span>
-            <StateBadge state={status} />
-          </div>
-          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
-            <span>
-              Messages{" "}
-              <span className="font-semibold text-slate-300">
-                {health?.message_count ?? "-"}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-2">
-              Latest Run
-              {health?.latest_run_status ? (
-                <StateBadge state={health.latest_run_status} />
-              ) : (
-                <span className="font-semibold text-slate-400">none</span>
-              )}
-            </span>
-          </div>
-        </div>
-        <span className="font-mono text-[11px] text-slate-500">
-          {health?.session_id.slice(0, 12) || "checking"}
-        </span>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2.5 text-xs text-slate-400">
+      <span className="flex items-center gap-2"><span className="sr-only">Session Health</span><StateBadge state={status} /></span>
+      <span>{health?.message_count ?? "–"} messages</span>
+      <span className="flex items-center gap-2">Latest Run <StateBadge state={health?.latest_run_status || "none"} /></span>
     </div>
   );
 }
@@ -782,19 +782,19 @@ function AgentRunSummary({
   const canCancel = canOperate && isActiveRunStatus(message.run_status);
   const canRetry = canOperate && message.role === "user";
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0e1322]/70 p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-800 bg-panel/70 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
             <Activity className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold tracking-normal text-slate-400">
               Run Activity
             </span>
-            <span className="rounded-full border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+            <span className="rounded-full border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-xs font-semibold text-slate-400">
               Focused Turn
             </span>
             {activeRunCount > 0 && (
-              <span className="rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+              <span className="rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-sky-300">
                 {activeRunCount} active
               </span>
             )}
@@ -807,7 +807,7 @@ function AgentRunSummary({
               {message.run_id.slice(0, 8)}
             </Link>
             {message.run_status && <StateBadge state={message.run_status} />}
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               {formatDate(message.latest_event?.timestamp || message.created_at)}
             </span>
           </div>
@@ -816,8 +816,8 @@ function AgentRunSummary({
               {message.latest_event.type}: {message.latest_event.message}
             </p>
           )}
-          <div className="mt-3 rounded-lg border border-slate-800 bg-[#050811] px-3 py-2">
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="mt-3 rounded-lg border border-slate-800 bg-canvas px-3 py-2">
+            <div className="mb-1 text-xs font-bold tracking-normal text-slate-500">
               Message
             </div>
             <p className="line-clamp-3 whitespace-pre-wrap text-xs text-slate-300">
@@ -827,14 +827,14 @@ function AgentRunSummary({
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Link
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-800/60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800/60"
             to={`/runs/${message.run_id}`}
           >
             <Activity className="h-3.5 w-3.5" />
             Open Run
           </Link>
           <Link
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-800/60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800/60"
             to={`/artifacts?run_id=${encodeURIComponent(message.run_id)}`}
           >
             <Archive className="h-3.5 w-3.5" />
@@ -843,7 +843,7 @@ function AgentRunSummary({
           </Link>
           {canCancel && (
             <button
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-300 hover:bg-red-500/15"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/15"
               onClick={() => onCancel(message.run_id!)}
               type="button"
             >
@@ -853,7 +853,7 @@ function AgentRunSummary({
           )}
           {canRetry && (
             <button
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-800/60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800/60"
               onClick={() => onRetry(message.message)}
               type="button"
             >

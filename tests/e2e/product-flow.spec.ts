@@ -1239,6 +1239,7 @@ test("onboards a demo agent, starts chat, and inspects artifacts", async ({ page
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
 
   await expect(page.getByText("admin").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Create Workload" })).toBeVisible();
@@ -1252,6 +1253,7 @@ test("onboards a demo agent, starts chat, and inspects artifacts", async ({ page
   await page.getByRole("link", { name: "Open agent console" }).click();
   await expect(page).toHaveURL(/\/agents\?agent=demo-agent/);
   await expect(page.getByText("No sessions yet")).toBeVisible();
+  await page.getByText("Channels and permissions").click();
   await expect(page.getByText("Runtime Boundary")).toBeVisible();
   await expect(page.getByText("egress:restricted")).toBeVisible();
   await expect(page.getByText("External-owned channels:")).toBeVisible();
@@ -1263,6 +1265,7 @@ test("onboards a demo agent, starts chat, and inspects artifacts", async ({ page
   await expect(page.getByText("Latest Run")).toBeVisible();
   await page.getByPlaceholder("Message demo-agent...").fill("hello");
   await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Inspect" }).first().click();
 
   await expect(page.getByText("Run Activity")).toBeVisible();
   await expect(page.getByText("Focused Turn")).toBeVisible();
@@ -1392,6 +1395,7 @@ test("shows workload template catalog errors before creation", async ({ page }) 
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
 
   await expect(page.getByRole("heading", { name: "Create Workload" })).toBeVisible();
   await expect(page.getByText("template catalog unavailable")).toBeVisible();
@@ -1404,11 +1408,13 @@ test("keeps agent chat usable when the live turn stream degrades", async ({ page
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
   await page.getByRole("button", { name: "Create" }).click();
   await page.getByRole("link", { name: "Open agent console" }).click();
   await page.getByRole("button", { name: "Start session" }).first().click();
   await page.getByPlaceholder("Message demo-agent...").fill("hello");
   await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Inspect" }).first().click();
 
   await expect(page.getByText("Live Turn Stream", { exact: true })).toBeVisible();
   await expect(
@@ -1482,6 +1488,7 @@ test("shows an actionable error when agent sessions cannot load", async ({ page 
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
   await page.getByRole("button", { name: "Create" }).click();
   await page.getByRole("link", { name: "Open agent console" }).click();
 
@@ -1495,6 +1502,7 @@ test("opens paginated agent history from a deep-linked session", async ({ page }
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByText("Created demo-agent")).toBeVisible();
 
@@ -1542,7 +1550,9 @@ test("bootstraps the first admin from the login screen", async ({ page }) => {
   await page.getByLabel("Password").fill("very-strong-password");
   await page.getByRole("button", { name: "Create first admin" }).click();
 
-  await expect(page.getByPlaceholder("Bearer token")).toHaveValue("ui-owner-token");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByPlaceholder("Bearer token")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("moiraweave.token"))).toBe("ui-owner-token");
   await expect(page.getByText("Workloads").first()).toBeVisible();
 });
 
@@ -1577,6 +1587,7 @@ test("creates a team-scoped workload without editing the manifest", async ({ pag
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
   await page.getByLabel("Workload team").selectOption("agents-a");
   await page.getByRole("button", { name: "Create" }).click();
 
@@ -1590,6 +1601,7 @@ test("explains real agent template requirements before creation", async ({ page 
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
 
   await page.getByLabel("Workload template").selectOption("hermes");
   const summary = page.getByTestId("template-summary");
@@ -1619,6 +1631,7 @@ test("guides real agent preflight blockers with concrete next actions", async ({
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
 
   await page.getByLabel("Workload template").selectOption("hermes");
   await page.getByRole("button", { name: "Create" }).click();
@@ -1646,6 +1659,7 @@ test("queues kubernetes deployment operations for the cli controller", async ({ 
 
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
 
   await page.getByLabel("Workload template").selectOption("hermes");
   await page.getByRole("button", { name: "Create" }).click();
@@ -1697,7 +1711,9 @@ test("shows security list errors without misleading empty rows", async ({ page }
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByText("user index unavailable")).toBeVisible();
+  await page.getByRole("button", { name: "API keys", exact: true }).click();
   await expect(page.getByText("api key index unavailable")).toBeVisible();
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
   await expect(page.getByText("team members unavailable")).toBeVisible();
   await expect(page.getByText("No users created")).toHaveCount(0);
   await expect(page.getByText("No API keys created")).toHaveCount(0);
@@ -1711,6 +1727,7 @@ test("shows team list errors without prompting for an empty team selection", asy
   await page.getByPlaceholder("Password").fill("demo-password");
   await page.getByRole("button", { name: "Sign in" }).click();
 
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
   await expect(page.getByText("team index unavailable")).toBeVisible();
   await expect(page.getByText("No teams created")).toHaveCount(0);
   await expect(page.getByText("Select a team")).toHaveCount(0);
@@ -1747,6 +1764,7 @@ test("manages API keys from the security console", async ({ page }) => {
   await page.getByRole("button", { name: "Reset Password" }).click();
   await expect(page.getByText("Password reset applied.")).toBeVisible();
 
+  await page.getByRole("button", { name: "Teams", exact: true }).click();
   await page.getByLabel("Team ID", { exact: true }).fill("agents");
   await page.getByLabel("Team name", { exact: true }).fill("Agent Operators");
   await page.getByLabel("Team description", { exact: true }).fill("Production agent operators");
@@ -1772,6 +1790,7 @@ test("manages API keys from the security console", async ({ page }) => {
   await page.getByRole("button", { name: "Add Member" }).click();
   await expect(page.getByRole("table").getByText("team-bot").last()).toBeVisible();
 
+  await page.getByRole("button", { name: "API keys", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Create API Key" })).toBeVisible();
   await page.getByLabel("API key name").fill("ci deploy");
   await page.getByLabel("API key subject").fill("team-bot");
@@ -1787,4 +1806,28 @@ test("manages API keys from the security console", async ({ page }) => {
   await expect(page.getByRole("table").getByText("revoked")).toBeVisible();
   await page.getByTitle("Revoke API key").first().click();
   await expect(page.getByText("revoked")).toBeVisible();
+});
+
+test("uses mobile navigation, signs out and keeps credentials out of the dashboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByText("Use an API key").click();
+  await expect(page.getByLabel("API key or bearer token")).toHaveAttribute("type", "password");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByLabel("API key or bearer token")).toHaveCount(0);
+  const menu = page.getByRole("button", { name: "Toggle navigation" });
+  for (const label of ["Agents", "Runs", "Artifacts", "Operations", "Security", "Workloads"]) {
+    await menu.click();
+    await page.getByRole("navigation").getByRole("link", { name: label }).click();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("heading", { name: label, exact: true, level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+  await menu.click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByPlaceholder("Password")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("moiraweave.token"))).toBeNull();
 });

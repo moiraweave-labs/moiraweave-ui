@@ -28,6 +28,7 @@ const ROLE_OPTIONS = ["operator", "viewer", "admin"];
 const MIN_RESET_PASSWORD_LENGTH = 12;
 
 export function Security() {
+  const [section, setSection] = useState("Users");
   const { canAdmin } = useAuthProfile();
   const queryClient = useQueryClient();
   const [keyName, setKeyName] = useState("automation");
@@ -259,8 +260,14 @@ export function Security() {
         <PermissionNotice minimumRole="admin" action="Security administration" />
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
+      <div className="section-links" role="group" aria-label="Security sections">
+        {["Users", "Teams", "API keys"].map(name => (
+          <button key={name} aria-pressed={section === name} onClick={() => setSection(name)}>{name}</button>
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-6">
+          {section === "Users" && (
           <Panel title="Create User">
             <form className="space-y-4 p-5" onSubmit={submitUser}>
               <TextInput
@@ -302,7 +309,9 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
 
+          {section === "Teams" && (
           <Panel title="Create Team">
             <form className="space-y-4 p-5" onSubmit={submitTeam}>
               <TextInput
@@ -336,7 +345,9 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
 
+          {section === "Users" && (
           <Panel title="Update User">
             <form className="space-y-4 p-5" onSubmit={submitUserUpdate}>
               <TextInput
@@ -375,7 +386,9 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
 
+          {section === "Teams" && (
           <Panel title="Update Team">
             <form className="space-y-4 p-5" onSubmit={submitTeamUpdate}>
               <TextInput
@@ -414,7 +427,9 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
 
+          {section === "Users" && (
           <Panel title="Reset User Password">
             <form className="space-y-4 p-5" onSubmit={submitPasswordReset}>
               <TextInput
@@ -455,7 +470,9 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
 
+          {section === "Teams" && (
           <Panel title="Add Team Member">
             <form className="space-y-4 p-5" onSubmit={submitMember}>
               <TeamSelect
@@ -490,7 +507,9 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
 
+          {section === "API keys" && (
           <Panel title="Create API Key">
             <form className="space-y-4 p-5" onSubmit={submitKey}>
               <TextInput
@@ -533,10 +552,11 @@ export function Security() {
               />
             </form>
           </Panel>
+          )}
         </div>
 
         <div className="space-y-6">
-          {oneTimeSecret && (
+          {section === "API keys" && oneTimeSecret && (
             <Panel title="One-Time Secret">
               <div className="space-y-3 p-5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-amber-200">
@@ -558,6 +578,7 @@ export function Security() {
             </Panel>
           )}
 
+          {section === "Users" && (
           <Panel title="Users">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -619,7 +640,9 @@ export function Security() {
             </div>
             <PanelErrors errors={[users.error, disableUser.error, enableUser.error]} fallback="Unable to load users." />
           </Panel>
+          )}
 
+          {section === "Teams" && (
           <Panel title="Teams">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -629,7 +652,7 @@ export function Security() {
                     <tr key={item.team_id} className="hover:bg-slate-800/20">
                       <td className="px-5 py-3">
                         <div className="font-semibold text-slate-200">{item.name}</div>
-                        <div className="font-mono text-[10px] text-slate-500">
+                        <div className="font-mono text-xs text-slate-500">
                           {item.team_id}
                         </div>
                       </td>
@@ -658,7 +681,9 @@ export function Security() {
             </div>
             <PanelErrors errors={[teams.error]} fallback="Unable to load teams." />
           </Panel>
+          )}
 
+          {section === "Teams" && (
           <Panel title={`Team Members${selectedTeamId ? `: ${selectedTeamId}` : ""}`}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -712,7 +737,9 @@ export function Security() {
               fallback="Unable to load team members."
             />
           </Panel>
+          )}
 
+          {section === "API keys" && (
           <Panel title="API Keys">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -733,7 +760,7 @@ export function Security() {
                     <tr key={item.key_id} className="hover:bg-slate-800/20">
                       <td className="px-5 py-3">
                         <div className="font-semibold text-slate-200">{item.name}</div>
-                        <div className="font-mono text-[10px] text-slate-500">
+                        <div className="font-mono text-xs text-slate-500">
                           {item.key_id}
                         </div>
                       </td>
@@ -789,6 +816,7 @@ export function Security() {
               fallback="Unable to load API keys."
             />
           </Panel>
+          )}
 
           <Panel title="Access Model">
             <div className="grid gap-3 p-5 md:grid-cols-3">
@@ -829,12 +857,12 @@ function TextInput({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+      <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">
         {label}
       </label>
       <input
         aria-label={ariaLabel}
-        className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3.5 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
+        className="w-full rounded-lg border border-slate-800 bg-inset px-3.5 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -859,12 +887,12 @@ function RoleSelect({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+      <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">
         {label}
       </label>
       <select
         aria-label={ariaLabel}
-        className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3.5 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
+        className="w-full rounded-lg border border-slate-800 bg-inset px-3.5 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
@@ -898,12 +926,12 @@ function TeamSelect({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+      <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">
         {label}
       </label>
       <select
         aria-label={ariaLabel}
-        className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3.5 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
+        className="w-full rounded-lg border border-slate-800 bg-inset px-3.5 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
@@ -930,7 +958,7 @@ function ActionButton({
 }) {
   return (
     <button
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/10 transition-colors hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-600"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-600"
       disabled={disabled}
     >
       {icon}
@@ -941,7 +969,7 @@ function ActionButton({
 
 function TableHead({ columns }: { columns: string[] }) {
   return (
-    <thead className="border-b border-slate-800 bg-[#0b0f19]/80 text-[10px] uppercase tracking-wider text-slate-500">
+    <thead className="border-b border-slate-800 bg-inset/80 text-xs tracking-normal text-slate-500">
       <tr>
         {columns.map((column) => (
           <th key={column} className="px-5 py-3">
@@ -971,7 +999,7 @@ function PanelErrors({
 
 function AccessRole({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-[#090d16]/60 p-4">
+    <div className="rounded-lg border border-slate-800 bg-inset/60 p-4">
       <div className="mb-2 flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-emerald-400" />
         <StateBadge state={title} />

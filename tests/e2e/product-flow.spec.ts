@@ -654,6 +654,10 @@ async function mockApi(
       await json({ detail: "catalog unavailable" }, 502);
       return;
     }
+    if (path === "/v1/mcp-servers") {
+      await json({ inventory: ["stock_count", "list_products"], calendar: ["today"] });
+      return;
+    }
     if (path === "/v1/model-providers") {
       await json(["ollama", "openai"]);
       return;
@@ -1917,4 +1921,28 @@ test("creates a model agent and switches the console to it", async ({ page }) =>
   await expect(dialog).toBeHidden();
   await expect(page.getByLabel("Select Agent")).toHaveValue("analyst");
   await expect(page.getByText("No sessions yet")).toBeVisible();
+});
+
+test("limits the agent to explicitly selected external MCP tools", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "New workload" })).toBeVisible();
+  await page.goto("/agents");
+  await page.getByRole("button", { name: "New agent", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Agent name").fill("analyst");
+  await dialog.getByLabel("Model", { exact: true }).selectOption("gemma4:12b");
+  await dialog.getByLabel("Tool source").selectOption("calendar");
+  await dialog.getByLabel("today").check();
+  await dialog.getByLabel("Tool source").selectOption("inventory");
+  const submit = dialog.getByRole("button", { name: "Create agent" });
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel("stock_count").check();
+  const sent = page.waitForRequest("**/v1/model-agents");
+  await submit.click();
+  expect((await sent).postDataJSON()).toMatchObject({
+    mcp_enabled: false, mcp_server: "inventory", mcp_tools: ["stock_count"]
+  });
 });

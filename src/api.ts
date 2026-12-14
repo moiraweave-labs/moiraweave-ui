@@ -479,7 +479,8 @@ export const api = {
   providerModels: (provider: string) =>
     request<string[]>(`/v1/model-providers/${encodeURIComponent(provider)}/models`),
   modelProviders: () => request<string[]>("/v1/model-providers"),
-  createModelAgent: (body: { name: string; provider: string; model: string; instructions: string; mcp_enabled: boolean }) =>
+  mcpServers: () => request<Record<string, string[]>>("/v1/mcp-servers"),
+  createModelAgent: (body: { name: string; provider: string; model: string; instructions: string; mcp_enabled: boolean; mcp_server?: string; mcp_tools?: string[] }) =>
     request<WorkloadInfo>("/v1/model-agents", { method: "POST", body: JSON.stringify(body) }),
   registerWorkload: (manifest: Record<string, unknown>) =>
     request<WorkloadInfo>("/v1/workloads", {

@@ -79,7 +79,7 @@ export function AgentTurnDetails({
           <h3 className="mb-2 font-semibold text-slate-300">MCP tools used</h3>
           {toolCalls.map((event) => (
             <div key={event.id} className="flex items-center justify-between gap-2">
-              <code>{String(event.data.tool ?? event.message)}</code>
+              <code>{event.data.server ? String(event.data.server) + " / " : ""}{String(event.data.tool ?? event.message)}</code>
               <StateBadge state={event.data.success ? "succeeded" : "failed"} />
             </div>
           ))}

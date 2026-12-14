@@ -61,6 +61,12 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
   const providers = useQuery({
     queryKey: ["model-providers"], queryFn: api.modelProviders, enabled: open, retry: false
   });
+  const servers = useQuery({
+    queryKey: ["mcp-servers"], queryFn: api.mcpServers, enabled: open, retry: false,
+    refetchOnWindowFocus: false
+  });
+  const [server, setServer] = useState("");
+  const [tools, setTools] = useState<string[]>([]);
   const [choice, setChoice] = useState("");
   const provider = providers.data?.includes(choice) ? choice : providers.data?.[0] ?? "";
   const create = useMutation({
@@ -78,7 +84,7 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
   return (
     <>
       <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:underline"
-        onClick={() => { create.reset(); setChoice(""); setOpen(true); dialog.current?.showModal(); }}>
+        onClick={() => { create.reset(); setChoice(""); setServer(""); setTools([]); setOpen(true); dialog.current?.showModal(); }}>
         <Plus size={14} />New agent
       </button>
       <dialog ref={dialog} aria-labelledby="create-agent-title" onClose={() => setOpen(false)}
@@ -92,7 +98,12 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
           const read = (key: string) => String(fields.get(key) || "").trim();
-          create.mutate({ name: read("name"), provider: read("provider"), model: read("model"), instructions: read("instructions"), mcp_enabled: fields.has("mcp") });
+          if (server && !tools.length) return;
+          create.mutate({
+            name: read("name"), provider: read("provider"), model: read("model"),
+            instructions: read("instructions"), mcp_enabled: !server && fields.has("mcp"),
+            ...(server ? { mcp_server: server, mcp_tools: tools } : {})
+          });
         }}>
           {providers.isLoading && <p role="status">Checking configured providers…</p>}
           {providers.error && <p role="alert">Could not load providers. Check that the gateway supports model agents.</p>}
@@ -114,20 +125,46 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
             <label className="block">Instructions <span className="text-slate-400">(optional)</span>
               <textarea name="instructions" className={field} rows={4} maxLength={8000} placeholder="Summarize changes for release notes. Flag breaking changes first." />
             </label>
-            <label className="flex items-start gap-2.5 rounded-md border border-slate-700 px-3 py-2.5">
-              <input type="checkbox" name="mcp" className="mt-1 accent-emerald-400" />
-              <span>
-                <span className="block font-medium">Use built-in MCP tools</span>
-                <span className="mt-1 block text-xs text-slate-400">
-                  Arithmetic, days between dates and UTC time. Requires a model that supports tool calls.
+            {servers.isError && <p role="status" className="text-xs text-slate-400">External MCP servers unavailable.</p>}
+            {servers.data && Object.keys(servers.data).length > 0 && (
+              <label className="block">Tool source
+                <select className={field} value={server} onChange={(event) => {
+                  setServer(event.target.value);
+                  setTools([]);
+                }}>
+                  <option value="">Local options</option>
+                  {Object.keys(servers.data).map((id) => <option key={id} value={id}>MCP · {id}</option>)}
+                </select>
+              </label>
+            )}
+            {server ? (
+              <fieldset className="space-y-2 rounded-md border border-slate-700 px-3 py-2.5">
+                <legend className="px-1 text-xs text-slate-300">Allow at least one tool</legend>
+                {(servers.data?.[server] ?? []).map((name) => (
+                  <label key={name} className="flex items-center gap-2">
+                    <input type="checkbox" className="accent-emerald-400" checked={tools.includes(name)}
+                      onChange={(event) => setTools(event.target.checked ? [...tools, name] : tools.filter((t) => t !== name))} />
+                    <code>{name}</code>
+                  </label>
+                ))}
+                <p className="text-xs text-slate-400">The server receives tool arguments. Results go to the model provider.</p>
+              </fieldset>
+            ) : (
+              <label className="flex items-start gap-2.5 rounded-md border border-slate-700 px-3 py-2.5">
+                <input type="checkbox" name="mcp" className="mt-1 accent-emerald-400" />
+                <span>
+                  <span className="block font-medium">Use built-in MCP tools</span>
+                  <span className="mt-1 block text-xs text-slate-400">
+                    Arithmetic, days between dates and UTC time. Requires a model that supports tool calls.
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
+            )}
             <p className="text-xs text-slate-400">The provider receives these instructions and up to 12 prior messages from this session. Keep credentials out of instructions.</p>
             {create.error && <ErrorMessage error={create.error} fallback="Unable to create the agent." />}
             <footer className="flex justify-end gap-3">
               <button type="button" disabled={create.isPending} onClick={() => dialog.current?.close()}>Cancel</button>
-              <button type="submit" disabled={create.isPending} className="rounded-md bg-emerald-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">{create.isPending ? "Creating…" : "Create agent"}</button>
+              <button type="submit" disabled={create.isPending || (!!server && !tools.length)} className="rounded-md bg-emerald-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50">{create.isPending ? "Creating…" : "Create agent"}</button>
             </footer>
           </>}
         </form>}

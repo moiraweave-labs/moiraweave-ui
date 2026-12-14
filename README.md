@@ -35,6 +35,18 @@ The provider receives up to 12 previous messages from the same chat.
 
 ![The new agent using context from the previous question](assets/native-chat.png)
 
+## Limit access to external tools
+
+Once an operator [configures an MCP server](https://github.com/moiraweave-labs/moiraweave/tree/main/examples/mcp),
+select it under **Tool source** in **New agent**. Check only the tools the
+agent needs. Changing servers clears the selection. External servers receive
+tool arguments, and the model provider receives the results.
+
+In this example, the agent checked stock for SKU A17. **Run details** shows
+the server, the tool and the outcome alongside the answer.
+
+![A successful inventory stock lookup returning 327 units](assets/mcp-inventory.png)
+
 ## Features
 
 - Guided workload creation from templates plus next-step actions and advanced

@@ -3,8 +3,6 @@ import {
   CheckCircle2,
   CircleStop,
   Clock,
-  Cpu,
-  Layers,
   MessageSquare,
   Play,
   XCircle
@@ -29,61 +27,23 @@ export type RunStreamStatus = {
 
 export function RunsMetrics({ metrics }: { metrics: RunMetrics }) {
   return (
-    <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-      <div className="rounded-xl border border-slate-800 bg-[#0e1322]/40 p-4 shadow-card">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Runs</span>
-          <div className="rounded-lg bg-blue-500/10 p-2 border border-blue-500/20 text-blue-400">
-            <Layers className="h-4.5 w-4.5" />
-          </div>
+    <dl className="flex flex-wrap gap-x-7 gap-y-2" aria-label="Loaded runs">
+      {Object.entries(metrics).map(([label, count]) => (
+        <div key={label}>
+          <dt className="text-sm capitalize text-slate-400">{label}</dt>
+          <dd className="text-xl font-medium tabular-nums">{count}</dd>
         </div>
-        <div className="mt-2 text-2xl font-bold text-slate-100">{metrics.total}</div>
-      </div>
-
-      <div className="rounded-xl border border-slate-800 bg-[#0e1322]/40 p-4 shadow-card">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active</span>
-          <div className="rounded-lg bg-sky-500/10 p-2 border border-sky-500/20 text-sky-400">
-            <Cpu className="h-4.5 w-4.5" />
-          </div>
-        </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <div className="text-2xl font-bold text-slate-100">{metrics.active}</div>
-          {metrics.active > 0 && (
-            <span className="inline-flex h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping" />
-          )}
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-800 bg-[#0e1322]/40 p-4 shadow-card">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Succeeded</span>
-          <div className="rounded-lg bg-emerald-500/10 p-2 border border-emerald-500/20 text-emerald-400">
-            <CheckCircle2 className="h-4.5 w-4.5" />
-          </div>
-        </div>
-        <div className="mt-2 text-2xl font-bold text-slate-100">{metrics.succeeded}</div>
-      </div>
-
-      <div className="rounded-xl border border-slate-800 bg-[#0e1322]/40 p-4 shadow-card">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Failed</span>
-          <div className="rounded-lg bg-red-500/10 p-2 border border-red-500/20 text-red-400">
-            <XCircle className="h-4.5 w-4.5" />
-          </div>
-        </div>
-        <div className="mt-2 text-2xl font-bold text-slate-100">{metrics.failed}</div>
-      </div>
-    </div>
+      ))}
+    </dl>
   );
 }
 
 export function RunsTable({ runs }: { runs: RunStatus[] }) {
   return (
-    <Panel title="Runs History">
+    <Panel title="Run history">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm border-collapse">
-          <thead className="bg-[#0b0f19]/40 border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <table className="run-table w-full text-left text-sm border-collapse">
+          <thead className="bg-inset/40 border-b border-slate-800 text-xs font-bold tracking-normal text-slate-400">
             <tr>
               <th className="px-5 py-3.5">Run ID</th>
               <th className="px-5 py-3.5">Workload</th>
@@ -144,7 +104,7 @@ export function RunSummaryPanel({
         </button>
       }
     >
-      <div className="grid gap-4 p-5 grid-cols-2 md:grid-cols-4 bg-[#0b0f19]/30">
+      <div className="grid gap-4 p-5 grid-cols-2 md:grid-cols-4 bg-inset/30">
         <Metric label="State" value={current ? <StateBadge state={current.status} /> : "-"} />
         <Metric label="Workload" value={current ? <span className="font-semibold text-slate-200">{current.workload_name}</span> : "-"} />
         <Metric label="Created" value={<span className="text-xs text-slate-400">{formatDate(current?.created_at)}</span>} />
@@ -175,19 +135,19 @@ export function RunDiagnosticsPanel({
           <Metric label="Artifacts" value={<span className="text-xs text-slate-300">{artifactCount}</span>} />
         </div>
         <div className={`rounded-lg border px-3 py-2 text-xs ${diagnosis.tone}`}>
-          <div className="mb-1 flex items-center gap-2 font-bold uppercase tracking-wider">
+          <div className="mb-1 flex items-center gap-2 font-bold tracking-normal">
             <AlertTriangle className="h-3.5 w-3.5" />
             {diagnosis.title}
           </div>
           <div>{diagnosis.message}</div>
         </div>
         {latestEvent && (
-          <div className="rounded-lg border border-slate-800 bg-[#050811] px-3 py-2 text-xs">
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="rounded-lg border border-slate-800 bg-canvas px-3 py-2 text-xs">
+            <div className="mb-1 text-xs font-bold tracking-normal text-slate-500">
               Latest Timeline Signal
             </div>
             <div className="text-slate-300">{latestEvent.message}</div>
-            <div className="mt-1 text-[10px] text-slate-500">{formatDate(latestEvent.timestamp)}</div>
+            <div className="mt-1 text-xs text-slate-500">{formatDate(latestEvent.timestamp)}</div>
           </div>
         )}
       </div>
@@ -215,7 +175,7 @@ export function RunLiveEventsPanel({
         <div className={`rounded-lg border px-3 py-2 text-xs ${streamTone(stream.status)}`}>
           <div className="font-semibold text-slate-100">{stream.message}</div>
           {stream.lastEventAt && (
-            <div className="mt-1 text-[10px] text-slate-400">
+            <div className="mt-1 text-xs text-slate-400">
               Last live event: {formatDate(stream.lastEventAt)}
             </div>
           )}
@@ -328,19 +288,19 @@ export function RunEventTimeline({
         <div className="relative border-l-2 border-slate-800/80 ml-2.5 space-y-6">
           {events.map((event) => (
             <div key={event.id} className="relative pl-7 group">
-              <div className="absolute -left-[14px] top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-800 bg-[#070a13] group-hover:border-slate-600 transition-colors">
+              <div className="absolute -left-[14px] top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-800 bg-canvas group-hover:border-slate-600 transition-colors">
                 {getEventIcon(event.type)}
               </div>
 
               <div className="grid gap-1 md:grid-cols-[160px_1fr]">
                 <div className="flex flex-col">
                   <span className="text-xs font-bold text-slate-300">{event.type}</span>
-                  <span className="text-[10px] text-slate-500">{formatDate(event.timestamp)}</span>
+                  <span className="text-xs text-slate-500">{formatDate(event.timestamp)}</span>
                 </div>
                 <div className="space-y-2 rounded-lg border border-slate-800/40 bg-slate-900/20 p-2.5 text-xs text-slate-400">
                   <div>{event.message}</div>
                   {Object.keys(event.data || {}).length > 0 && (
-                    <pre className="max-h-28 overflow-auto rounded border border-slate-800 bg-[#050811] p-2 font-mono text-[10px] text-emerald-400/80">
+                    <pre className="max-h-28 overflow-auto rounded border border-slate-800 bg-canvas p-2 font-mono text-xs text-emerald-400/80">
                       {JSON.stringify(event.data, null, 2)}
                     </pre>
                   )}
@@ -368,8 +328,8 @@ export function RunPayloadPanel({
 }) {
   return (
     <Panel title="Payload & Result JSON">
-      <div className="p-4 bg-[#050811] rounded-b-xl border-t border-slate-900">
-        <pre className="max-h-96 overflow-auto font-mono text-[10px] text-sky-400/90 leading-normal scrollbar-thin">
+      <div className="p-4 bg-canvas rounded-b-xl border-t border-slate-900">
+        <pre className="max-h-96 overflow-auto font-mono text-xs text-sky-400/90 leading-normal scrollbar-thin">
           {JSON.stringify({ payload: payload || {}, result: result || {}, error }, null, 2)}
         </pre>
       </div>
@@ -410,7 +370,7 @@ export function ProducedArtifactsPanel({
             onClick={() => onSelect(artifact.id)}
           >
             <div className="font-semibold text-xs text-slate-200">{artifact.name}</div>
-            <div className="break-all font-mono text-[10px] text-slate-500 mt-1">{artifact.uri}</div>
+            <div className="break-all font-mono text-xs text-slate-500 mt-1">{artifact.uri}</div>
           </button>
         ))}
         {artifacts.length === 0 && !error && (

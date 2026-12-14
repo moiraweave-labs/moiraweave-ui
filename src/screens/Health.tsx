@@ -101,7 +101,7 @@ function PlatformChecks({ body }: { body: unknown }) {
               </div>
               <div className="space-y-2 text-slate-400">
                 <div>{check.message || "No action needed."}</div>
-                <div className="flex flex-wrap gap-2 text-[10px] text-slate-500">
+                <div className="flex flex-wrap gap-2 text-xs text-slate-500">
                   {typeof check.latency_ms === "number" && (
                     <span className="rounded border border-slate-800 bg-slate-950/40 px-2 py-1">
                       {check.latency_ms} ms
@@ -117,7 +117,7 @@ function PlatformChecks({ body }: { body: unknown }) {
                   ))}
                 </div>
                 {recommendedAction && (
-                  <div className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+                  <div className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
                     <span className="font-semibold text-amber-200">Recommended action:</span>{" "}
                     {recommendedAction}
                   </div>
@@ -167,7 +167,7 @@ function OperationsAlertsPanel({
             >
               <div className="space-y-2">
                 <StateBadge state={alert.severity} />
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   {alert.resource_type}
                   {alert.count > 1 ? ` (${alert.count})` : ""}
                 </div>
@@ -175,20 +175,20 @@ function OperationsAlertsPanel({
               <div className="space-y-2">
                 <div className="font-semibold text-slate-100">{alert.title}</div>
                 <div className="text-slate-400">{alert.detail}</div>
-                <div className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+                <div className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
                   {alert.action}
                 </div>
               </div>
               <div className="space-y-2">
                 {alert.command ? (
-                  <code className="block rounded border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                  <code className="block rounded border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-xs text-emerald-300">
                     {alert.command}
                   </code>
                 ) : (
-                  <div className="text-[11px] text-slate-500">No CLI action needed.</div>
+                  <div className="text-xs text-slate-500">No CLI action needed.</div>
                 )}
                 {alert.env && (
-                  <div className="text-[11px] text-slate-500">Environment: {alert.env}</div>
+                  <div className="text-xs text-slate-500">Environment: {alert.env}</div>
                 )}
               </div>
             </div>
@@ -306,15 +306,15 @@ function AgentOperationsPanel({
                     </Link>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="rounded border border-slate-800 bg-slate-950/40 px-2 py-1 font-mono text-[10px] text-slate-400">
+                    <span className="rounded border border-slate-800 bg-slate-950/40 px-2 py-1 font-mono text-xs text-slate-400">
                       {mode}
                     </span>
-                    <span className="rounded border border-slate-800 bg-slate-950/40 px-2 py-1 font-mono text-[10px] text-slate-400">
+                    <span className="rounded border border-slate-800 bg-slate-950/40 px-2 py-1 font-mono text-xs text-slate-400">
                       {target}/{env || "unset"}
                     </span>
                   </div>
                   {channels.externalOwned.length > 0 && (
-                    <div className="mt-2 rounded border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+                    <div className="mt-2 rounded border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-xs text-amber-200">
                       External-owned: {channels.externalOwned.join(", ")}
                     </div>
                   )}
@@ -350,11 +350,11 @@ function AgentOperationsPanel({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
+                  <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
                     {nextAction}
                   </div>
                   {latestRun && (
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                       <Activity className="h-3 w-3" />
                       <span>Latest</span>
                       <Link
@@ -386,14 +386,14 @@ function AgentMetric({
   value: string;
 }) {
   return (
-    <div className="min-w-0 rounded border border-slate-800 bg-[#050811] p-2">
+    <div className="min-w-0 rounded border border-slate-800 bg-canvas p-2">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <span className="text-xs font-bold tracking-normal text-slate-500">
           {label}
         </span>
         <StateBadge state={state} />
       </div>
-      <div className="truncate text-[11px] text-slate-300" title={value}>
+      <div className="truncate text-xs text-slate-300" title={value}>
         {value}
       </div>
     </div>
@@ -794,16 +794,22 @@ export function Health() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="section-links" aria-label="Jump to section" role="group">
+        <a href="#checks">Health</a><a href="#alerts">Alerts</a>
+        <a href="#manage">Manage workloads</a><a href="#deployments">Deployments</a><a href="#audit">Audit trail</a>
+      </div>
+      <div id="checks" className="grid items-start gap-4 md:grid-cols-2">
         <HealthTile
           title="System Health"
           ok={health.isSuccess && hasStatus(health.data, "ok")}
           body={health.data}
+          loading={health.isLoading}
         />
         <HealthTile
           title="Gateway Readiness"
           ok={ready.isSuccess && hasStatus(ready.data, "ready")}
           body={ready.data}
+          loading={ready.isLoading}
         />
       </div>
       <PlatformChecks body={ready.data} />
@@ -814,11 +820,13 @@ export function Health() {
         error={environments.error}
         onSelect={selectEnvironment}
       />
+      <div id="alerts">
       <OperationsAlertsPanel
         alerts={operationsAlerts.data || []}
         isLoading={operationsAlerts.isLoading}
         error={operationsAlerts.error}
       />
+      </div>
       <DeadLetterQueuePanel
         canOperate={canOperate}
         entries={deadLetters.data || []}
@@ -838,6 +846,7 @@ export function Health() {
         target={target}
         workloads={workloads.data || []}
       />
+      <div id="manage">
       <Panel
         title="Operations Center"
         action={
@@ -891,7 +900,7 @@ export function Health() {
               Undeploy
             </button>
             <button
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-emerald-500/10 transition-all hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-600"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition-all hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-600"
               disabled={!canOperate || !workload || recordDeployment.isPending}
               onClick={() => recordDeployment.mutate()}
             >
@@ -909,10 +918,10 @@ export function Health() {
               </div>
             )}
             <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Workload</label>
+              <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">Workload</label>
               <select
                 aria-label="Workload"
-                className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+                className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
                 value={workload}
                 onChange={(event) => selectWorkload(event.target.value)}
               >
@@ -925,10 +934,10 @@ export function Health() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Target</label>
+              <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">Target</label>
               <select
                 aria-label="Target"
-                className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+                className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
                 value={target}
                 onChange={(event) => setTarget(event.target.value)}
               >
@@ -938,14 +947,14 @@ export function Health() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Env</label>
-              <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-[#050811] p-1">
+              <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">Env</label>
+              <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-canvas p-1">
                 {COMMON_ENVIRONMENTS.map((envName) => (
                   <button
                     key={envName}
                     type="button"
                     aria-pressed={planEnv === envName}
-                    className={`rounded-md px-2 py-1.5 text-[10px] font-semibold transition-colors ${
+                    className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
                       planEnv === envName
                         ? "bg-emerald-500/20 text-emerald-200"
                         : "text-slate-500 hover:bg-slate-800/60 hover:text-slate-200"
@@ -958,17 +967,17 @@ export function Health() {
               </div>
               <input
                 aria-label="Custom environment"
-                className="mt-2 w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+                className="mt-2 w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
                 value={planEnv}
                 onChange={(event) => selectEnvironment(event.target.value)}
                 placeholder="custom-env"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Status</label>
+              <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">Status</label>
               <select
                 aria-label="Status"
-                className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+                className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
               >
@@ -983,9 +992,9 @@ export function Health() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Endpoint</label>
+              <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">Endpoint</label>
               <input
-                className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+                className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
                 value={endpoint}
                 onChange={(event) => setEndpoint(event.target.value)}
                 placeholder="http://service:port"
@@ -1039,7 +1048,7 @@ export function Health() {
               deployment={currentDeployment}
             />
             <textarea
-              className="min-h-32 w-full resize-y rounded-lg border border-slate-900 bg-[#050811] p-4 font-mono text-[11px] text-emerald-400/90 outline-none focus:ring-1 focus:ring-slate-800"
+              className="min-h-32 w-full resize-y rounded-lg border border-slate-900 bg-canvas p-4 font-mono text-xs text-emerald-400/90 outline-none focus:ring-1 focus:ring-slate-800"
               value={metadataDraft}
               onChange={(event) => setMetadataDraft(event.target.value)}
               spellCheck={false}
@@ -1047,6 +1056,7 @@ export function Health() {
           </div>
         </div>
       </Panel>
+      </div>
       {target === "kubernetes" && (
         <ControllerQueuePanel
           error={deploymentOperations.error}
@@ -1056,7 +1066,9 @@ export function Health() {
           onSelect={setOperation}
         />
       )}
+      <div id="deployments">
       <DeploymentsPanel deployments={deployments.data || []} error={deployments.error} />
+      </div>
       <DeploymentOperationsPanel
         error={deploymentOperations.error}
         operations={deploymentOperationItems}
@@ -1066,6 +1078,7 @@ export function Health() {
         selectedOperationId={operation?.operation_id}
         onSelect={setOperation}
       />
+      <div id="audit">
       <AuditEventsPanel
         events={auditEventItems}
         filters={auditFilters}
@@ -1076,6 +1089,7 @@ export function Health() {
         error={auditEvents.error}
         onFiltersChange={setAuditFilters}
       />
+      </div>
     </div>
   );
 }

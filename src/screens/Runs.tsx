@@ -22,6 +22,7 @@ import { RunsMetrics, RunsTable } from "../components/runs";
 const RUNS_PAGE_SIZE = 50;
 
 export function Runs() {
+  const [composing, setComposing] = useState(false);
   const { canOperate } = useAuthProfile();
   const [searchParams, setSearchParams] = useSearchParams();
   const [workload, setWorkload] = useState(() => searchParams.get("workload_name") || "");
@@ -81,11 +82,17 @@ export function Runs() {
 
   return (
     <div className="space-y-6">
-      <Panel
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <RunsMetrics metrics={metrics} />
+        <button className="primary" aria-expanded={composing} onClick={() => setComposing(!composing)}>
+          {composing ? "Close editor" : "New run"}
+        </button>
+      </div>
+      {composing && <Panel
         title="Submit Run"
         action={
           <button
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-emerald-500/10 transition-all hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-600"
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition-all hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-600"
             disabled={!canOperate || !submitWorkload || submitRun.isPending}
             onClick={() => submitRun.mutate()}
           >
@@ -106,9 +113,9 @@ export function Runs() {
               />
             )}
             <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Workload</label>
+              <label className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">Workload</label>
               <select
-                className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+                className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
                 value={submitWorkload}
                 onChange={(event) => setSubmitWorkload(event.target.value)}
               >
@@ -120,8 +127,8 @@ export function Runs() {
                 ))}
               </select>
             </div>
-            <div className="rounded-lg border border-slate-800/70 bg-[#0b0f19]/40 p-3">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Last Submitted</span>
+            <div className="rounded-lg border border-slate-800/70 bg-inset/40 p-3">
+              <span className="block text-xs font-bold tracking-normal text-slate-500">Last Submitted</span>
               {submitted ? (
                 <Link
                   className="mt-1 block font-mono text-xs font-semibold text-sky-300 hover:underline"
@@ -138,26 +145,24 @@ export function Runs() {
             )}
           </div>
           <textarea
-            className="min-h-44 w-full resize-y rounded-lg border border-slate-900 bg-[#050811] p-4 font-mono text-[11px] text-sky-400/90 outline-none focus:ring-1 focus:ring-slate-800"
-            value={payloadDraft}
+            className="min-h-44 w-full resize-y rounded-lg border border-slate-900 bg-canvas p-4 font-mono text-xs text-sky-400/90 outline-none focus:ring-1 focus:ring-slate-800"
+            aria-label="Run payload" value={payloadDraft}
             onChange={(event) => setPayloadDraft(event.target.value)}
             spellCheck={false}
           />
         </div>
-      </Panel>
-
-      <RunsMetrics metrics={metrics} />
+      </Panel>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="grid w-full gap-3 md:grid-cols-[minmax(220px,1fr)_180px] lg:max-w-2xl">
+        <div className="grid w-full gap-3 sm:grid-cols-[minmax(0,1fr)_180px] lg:max-w-2xl">
           <input
-            className="w-full rounded-lg border border-slate-800 bg-[#0e1322] pl-3.5 pr-10 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
+            className="w-full rounded-lg border border-slate-800 bg-panel pl-3.5 pr-10 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
             value={workload}
             onChange={(event) => setWorkload(event.target.value)}
             placeholder="Filter by workload name..."
           />
           <select
-            className="w-full rounded-lg border border-slate-800 bg-[#0e1322] px-3 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
+            className="w-full rounded-lg border border-slate-800 bg-panel px-3 py-2 text-sm text-slate-200 outline-none focus:border-slate-700"
             value={env}
             onChange={(event) => setEnv(event.target.value)}
             aria-label="Filter runs by environment"
@@ -171,7 +176,7 @@ export function Runs() {
           </select>
         </div>
         <button
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-[#0e1322] hover:bg-slate-800 text-slate-400 transition-colors"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-panel hover:bg-slate-800 text-slate-400 transition-colors"
           onClick={() => runs.refetch()}
           title="Refresh runs"
         >
@@ -194,7 +199,7 @@ export function Runs() {
       {runs.hasNextPage && (
         <div className="flex justify-center">
           <button
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0e1322] px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:text-slate-600"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-panel px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:text-slate-600"
             disabled={runs.isFetchingNextPage}
             onClick={() => runs.fetchNextPage()}
           >

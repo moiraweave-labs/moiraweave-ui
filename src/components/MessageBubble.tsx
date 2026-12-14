@@ -1,4 +1,4 @@
-import { Activity, Archive, Bot, CircleStop, Cpu, RefreshCcw } from "lucide-react";
+import { Activity, Archive, Bot, CircleStop, User, RefreshCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { AgentMessage } from "../api";
 import { isActiveRunStatus } from "../utils";
@@ -6,12 +6,14 @@ import { StateBadge } from "./common";
 
 export function MessageBubble({
   message,
+  hasReply,
   selected,
   onCancel,
   onInspect,
   onRetry
 }: {
   message: AgentMessage;
+  hasReply: boolean;
   selected?: boolean;
   onCancel?: (runId: string) => void;
   onInspect?: (message: AgentMessage) => void;
@@ -22,51 +24,56 @@ export function MessageBubble({
   const selectedClass = selected
     ? isUser
       ? "ring-2 ring-white/30"
-      : "ring-2 ring-emerald-500/30"
+      : "ring-1 ring-emerald-500/30"
     : "";
   return (
     <div className={`flex gap-3.5 ${isUser ? "justify-end" : "justify-start"}`}>
       {!isUser && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-[#0e1322] text-emerald-400">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-panel text-emerald-400">
           <Bot className="h-4 w-4" />
         </div>
       )}
       <div
-        className={`max-w-[78%] rounded-xl px-4 py-3 text-xs shadow-sm ${
+        className={`min-w-0 max-w-[85%] rounded-xl px-4 py-3 text-sm ${
           isUser
-            ? "bg-gradient-to-tr from-emerald-500 to-teal-500 text-white font-medium rounded-tr-none"
-            : "border border-slate-800/80 bg-[#0e1322]/80 text-slate-300 rounded-tl-none"
+            ? "bg-[#25423e] text-slate-100"
+            : "border border-slate-800/80 bg-panel/80 text-slate-300"
         } ${selectedClass}`}
       >
-        <div className="mb-1 text-[9px] font-bold uppercase tracking-wider opacity-60">
-          {isUser ? "You" : message.role}
+        <div className="mb-1 text-xs font-medium text-slate-400">
+          {isUser ? "You" : message.role === "assistant" ? "Agent" : message.role}
         </div>
         <div className="whitespace-pre-wrap leading-relaxed">{message.message}</div>
-        {message.run_id && (
-          <div className={`mt-3 rounded-lg border px-2.5 py-2 ${isUser ? "border-white/20 bg-white/10" : "border-slate-800 bg-[#090d16]/70"}`}>
+        {hasReply && onRetry && (
+          <button className="mt-2 flex items-center gap-1 text-xs text-emerald-200 hover:underline" onClick={() => onRetry(message.message)}>
+            <RefreshCcw size={12}/>Retry
+          </button>
+        )}
+        {message.run_id && !hasReply && (
+          <div className={`mt-3 border-t pt-2 ${isUser ? "border-white/20" : "border-slate-800"}`}>
             <div className="flex flex-wrap items-center gap-2">
               <Link
-                className={`font-mono text-[10px] font-semibold underline-offset-2 hover:underline ${isUser ? "text-white" : "text-sky-300"}`}
+                className={`font-mono text-xs font-semibold underline-offset-2 hover:underline ${isUser ? "text-white" : "text-sky-300"}`}
                 to={`/runs/${message.run_id}`}
               >
                 {message.run_id.slice(0, 8)}
               </Link>
               {message.run_status && <StateBadge state={message.run_status} />}
               {message.artifact_count ? (
-                <span className="text-[10px] font-semibold text-slate-300">
+                <span className="text-xs font-semibold text-slate-300">
                   {message.artifact_count} artifact{message.artifact_count === 1 ? "" : "s"}
                 </span>
               ) : null}
             </div>
             {message.latest_event && (
-              <div className={`mt-1 text-[10px] ${isUser ? "text-white/75" : "text-slate-500"}`}>
+              <div className={`mt-1 text-xs ${isUser ? "text-white/75" : "text-slate-500"}`}>
                 {message.latest_event.type}: {message.latest_event.message}
               </div>
             )}
             <div className="mt-2 flex flex-wrap gap-1.5">
               {onInspect && (
                 <button
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${
                     isUser
                       ? "border-white/20 bg-white/10 text-white hover:bg-white/15"
                       : "border-slate-800 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
@@ -79,7 +86,7 @@ export function MessageBubble({
                 </button>
               )}
               <Link
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${
                   isUser
                     ? "border-white/20 bg-white/10 text-white hover:bg-white/15"
                     : "border-slate-800 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
@@ -91,7 +98,7 @@ export function MessageBubble({
               </Link>
               {canCancel && onCancel && (
                 <button
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${
                     isUser
                       ? "border-white/20 bg-white/10 text-white hover:bg-white/15"
                       : "border-red-500/20 bg-red-500/10 text-red-300 hover:bg-red-500/15"
@@ -105,7 +112,7 @@ export function MessageBubble({
               )}
               {isUser && onRetry && (
                 <button
-                  className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/15"
+                  className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2 py-1 text-xs font-semibold text-white hover:bg-white/15"
                   onClick={() => onRetry(message.message)}
                   type="button"
                 >
@@ -119,7 +126,7 @@ export function MessageBubble({
       </div>
       {isUser && (
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
-          <Cpu className="h-4 w-4" />
+          <User className="h-4 w-4" />
         </div>
       )}
     </div>

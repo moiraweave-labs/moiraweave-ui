@@ -33,12 +33,12 @@ export function EnvironmentOverviewPanel({
       <div className="space-y-4 p-5">
         <div className="grid gap-3 md:grid-cols-4">
           {isLoading && (
-            <div className="rounded-lg border border-slate-800 bg-[#050811] p-4 text-xs text-slate-500 md:col-span-4">
+            <div className="rounded-lg border border-slate-800 bg-canvas p-4 text-xs text-slate-500 md:col-span-4">
               Loading environments...
             </div>
           )}
           {!isLoading && !error && environments.length === 0 && (
-            <div className="rounded-lg border border-slate-800 bg-[#050811] p-4 text-xs text-slate-500 md:col-span-4">
+            <div className="rounded-lg border border-slate-800 bg-canvas p-4 text-xs text-slate-500 md:col-span-4">
               No environment records yet.
             </div>
           )}
@@ -55,7 +55,7 @@ export function EnvironmentOverviewPanel({
                 className={`rounded-lg border p-3 text-left transition-colors ${
                   active
                     ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-slate-800 bg-[#050811] hover:border-slate-700"
+                    : "border-slate-800 bg-canvas hover:border-slate-700"
                 }`}
                 onClick={() => onSelect(environment.name)}
               >
@@ -65,7 +65,7 @@ export function EnvironmentOverviewPanel({
                   </span>
                   <StateBadge state={active ? "selected" : populated ? "active" : "empty"} />
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-[10px]">
+                <div className="grid grid-cols-3 gap-2 text-xs">
                   <EnvironmentMetric label="Workloads" value={environment.workload_count} />
                   <EnvironmentMetric label="Deploys" value={environment.deployment_count} />
                   <EnvironmentMetric label="Ops" value={environment.operation_count} />
@@ -77,7 +77,7 @@ export function EnvironmentOverviewPanel({
         {Boolean(error) && (
           <ErrorMessage error={error} fallback="Unable to load environments." />
         )}
-        <div className="grid gap-2 rounded-lg border border-sky-500/20 bg-sky-500/10 p-3 text-[11px] text-sky-100 md:grid-cols-[1fr_auto]">
+        <div className="grid gap-2 rounded-lg border border-sky-500/20 bg-sky-500/10 p-3 text-xs text-sky-100 md:grid-cols-[1fr_auto]">
           <div>
             Use <span className="font-mono text-sky-200">local</span> for `moira up`,
             and keep cluster or external runtimes in explicit environments such as
@@ -85,7 +85,7 @@ export function EnvironmentOverviewPanel({
             <span className="font-mono text-sky-200"> staging</span>, or
             <span className="font-mono text-sky-200"> prod</span>.
           </div>
-          <code className="rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] text-sky-300">
+          <code className="rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-xs text-sky-300">
             moira env list
           </code>
         </div>
@@ -139,25 +139,25 @@ export function DeadLetterQueuePanel({
               className="grid gap-4 px-5 py-4 text-xs xl:grid-cols-[180px_1fr_220px]"
             >
               <div className="space-y-2">
-                <div className="font-mono text-[10px] font-semibold text-sky-300">
+                <div className="font-mono text-xs font-semibold text-sky-300">
                   {entry.message_id}
                 </div>
                 <StateBadge state={entry.reason} />
-                <div className="text-[10px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   {entry.source_stream} / {entry.source_id}
                 </div>
                 {entry.created_at && (
-                  <div className="text-[10px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {formatDate(entry.created_at)}
                   </div>
                 )}
               </div>
               <div className="space-y-2">
-                <div className="rounded border border-slate-800 bg-[#050811] px-3 py-2 text-[11px] text-slate-300">
+                <div className="rounded border border-slate-800 bg-canvas px-3 py-2 text-xs text-slate-300">
                   Inspect the payload, fix the runtime or manifest problem, then replay.
                   Purge only when the message should not run.
                 </div>
-                <code className="block max-h-36 overflow-auto whitespace-pre-wrap rounded border border-slate-800 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-300">
+                <code className="block max-h-36 overflow-auto whitespace-pre-wrap rounded border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
                   {JSON.stringify(entry.payload, null, 2)}
                 </code>
               </div>
@@ -176,7 +176,7 @@ export function DeadLetterQueuePanel({
                 >
                   {purgingId === entry.message_id ? "Purging..." : "Purge"}
                 </button>
-                <code className="block rounded border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-[10px] text-sky-300">
+                <code className="block rounded border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-xs text-sky-300">
                   moira run dead-letter replay {entry.message_id}
                 </code>
               </div>
@@ -190,7 +190,7 @@ export function DeadLetterQueuePanel({
 function EnvironmentMetric({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded border border-slate-800 bg-slate-950/50 p-2">
-      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+      <div className="text-xs font-bold tracking-normal text-slate-500">
         {label}
       </div>
       <div className="mt-1 font-mono text-xs text-slate-200">{value}</div>
@@ -221,30 +221,30 @@ export function CommandCompanionPanel({
   const notes = operationNotes({ workload, target });
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs">
+    <div className="space-y-3 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="text-xs font-bold tracking-normal text-slate-500">
             Command Companion
           </div>
-          <div className="mt-1 font-mono text-[10px] text-slate-500">
+          <div className="mt-1 font-mono text-xs text-slate-500">
             {workloadName} / {target}/{env || "unset"}
           </div>
         </div>
         <StateBadge state={workload ? target : "select_workload"} />
       </div>
       {!workload && (
-        <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
+        <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
           Select a workload to generate local, Kubernetes, or external runtime commands.
         </div>
       )}
       <div className="space-y-2">
         {commands.map((item) => (
-          <div key={item.command} className="rounded border border-slate-800 bg-[#050811] p-2">
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div key={item.command} className="rounded border border-slate-800 bg-canvas p-2">
+            <div className="mb-1 text-xs font-bold tracking-normal text-slate-500">
               {item.label}
             </div>
-            <code className="block whitespace-pre-wrap text-[10px] text-sky-300">
+            <code className="block whitespace-pre-wrap text-xs text-sky-300">
               {item.command}
             </code>
           </div>
@@ -253,7 +253,7 @@ export function CommandCompanionPanel({
       {notes.length > 0 && (
         <div className="space-y-1">
           {notes.map((note) => (
-            <div key={note} className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+            <div key={note} className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
               {note}
             </div>
           ))}
@@ -366,16 +366,16 @@ function objectRecord(value: unknown): Record<string, unknown> {
 
 export function WorkloadHealthSummary({ health }: { health: WorkloadHealth }) {
   return (
-    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2">
+    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Workload Health</span>
+        <span className="text-xs font-bold tracking-normal text-slate-500">Workload Health</span>
         <StateBadge state={health.status} />
       </div>
       <div className="text-slate-400">{health.reason}</div>
       {health.recommendations.length > 0 && (
         <div className="space-y-1">
           {health.recommendations.map((item) => (
-            <div key={item} className="rounded border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+            <div key={item} className="rounded border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-xs text-amber-200">
               {item}
             </div>
           ))}
@@ -397,9 +397,9 @@ export function SecretInventorySummary({
   error: unknown;
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2">
+    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Secret Inventory</span>
+        <span className="text-xs font-bold tracking-normal text-slate-500">Secret Inventory</span>
         {inventory && <StateBadge state={inventory.status} />}
       </div>
       {!canAdmin && (
@@ -413,14 +413,14 @@ export function SecretInventorySummary({
       {inventory && inventory.secrets.length > 0 && (
         <div className="space-y-1.5">
           {inventory.secrets.map((secret) => (
-            <div key={secret.name} className="flex items-start justify-between gap-3 rounded border border-slate-800 bg-[#050811] p-2">
+            <div key={secret.name} className="flex items-start justify-between gap-3 rounded border border-slate-800 bg-canvas p-2">
               <div className="min-w-0">
-                <div className="break-all font-mono text-[11px] text-slate-200">{secret.name}</div>
-                <div className="mt-1 text-[10px] text-slate-500">
+                <div className="break-all font-mono text-xs text-slate-200">{secret.name}</div>
+                <div className="mt-1 text-xs text-slate-500">
                   {secret.workloads.join(", ")} - {secret.source}
                 </div>
                 {!secret.present && secret.remediation && (
-                  <div className="mt-1 text-[10px] text-amber-300">{secret.remediation}</div>
+                  <div className="mt-1 text-xs text-amber-300">{secret.remediation}</div>
                 )}
               </div>
               <StateBadge state={secret.present ? "present" : "missing"} />
@@ -486,13 +486,13 @@ export function OperationsSnapshot({
   ];
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2">
+    <div className="space-y-3 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="text-xs font-bold tracking-normal text-slate-500">
             Operational Snapshot
           </div>
-          <div className="mt-1 font-mono text-[10px] text-slate-500">
+          <div className="mt-1 font-mono text-xs text-slate-500">
             {target}/{env || "unset"}
           </div>
         </div>
@@ -500,20 +500,20 @@ export function OperationsSnapshot({
       </div>
       <div className="grid gap-2 sm:grid-cols-4">
         {items.map((item) => (
-          <div key={item.label} className="min-w-0 rounded border border-slate-800 bg-[#050811] p-2">
+          <div key={item.label} className="min-w-0 rounded border border-slate-800 bg-canvas p-2">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold tracking-normal text-slate-500">
                 {item.label}
               </span>
               <StateBadge state={item.state} />
             </div>
-            <div className="truncate text-[11px] text-slate-300" title={item.detail}>
+            <div className="truncate text-xs text-slate-300" title={item.detail}>
               {item.detail}
             </div>
           </div>
         ))}
       </div>
-      <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
+      <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
         {nextAction}
       </div>
     </div>
@@ -554,28 +554,28 @@ export function PreflightActionGuide({
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2"
+      className="space-y-3 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2"
       data-testid="preflight-action-guide"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="text-xs font-bold tracking-normal text-slate-500">
             Deployment Readiness Guide
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             {workloadName} / {target} / {env || "unset"}
           </div>
         </div>
         <StateBadge state={state} />
       </div>
       {!preflight && (
-        <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
+        <div className="rounded border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
           Run preflight to check secrets, deployment records, worker dispatch,
           runtime reachability, and runtime boundary declarations.
         </div>
       )}
       {preflight && guideItems.length === 0 && (
-        <div className="rounded border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-100">
+        <div className="rounded border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
           This workload is ready from the control-plane perspective. Continue
           with deploy/apply guidance or start a session from Agent Console.
         </div>
@@ -583,16 +583,16 @@ export function PreflightActionGuide({
       {guideItems.length > 0 && (
         <div className="grid gap-2">
           {guideItems.map((item) => (
-            <div key={item.title} className="rounded border border-slate-800 bg-[#050811] p-3">
+            <div key={item.title} className="rounded border border-slate-800 bg-canvas p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-semibold text-slate-200">{item.title}</div>
                 <StateBadge state={item.state} />
               </div>
-              <div className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              <div className="mt-1 text-xs leading-relaxed text-slate-400">
                 {item.detail}
               </div>
               {item.command && (
-                <code className="mt-2 block whitespace-pre-wrap rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] text-sky-300">
+                <code className="mt-2 block whitespace-pre-wrap rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-xs text-sky-300">
                   {item.command}
                 </code>
               )}
@@ -776,22 +776,22 @@ function operationNextAction({
 
 export function PreflightSummary({ preflight }: { preflight: PreflightResponse }) {
   return (
-    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2">
+    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Preflight</span>
+        <span className="text-xs font-bold tracking-normal text-slate-500">Preflight</span>
         <StateBadge state={preflight.status} />
       </div>
       {preflight.recommendations.length > 0 && (
         <div className="space-y-1 rounded border border-amber-500/20 bg-amber-500/10 p-2">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-200">Recommended Actions</span>
+          <span className="block text-xs font-bold tracking-normal text-amber-200">Recommended Actions</span>
           {preflight.recommendations.map((item) => (
-            <div key={item} className="mt-1 text-[10px] text-amber-100">{item}</div>
+            <div key={item} className="mt-1 text-xs text-amber-100">{item}</div>
           ))}
         </div>
       )}
       <div className="space-y-2">
         {preflight.checks.map((check) => (
-          <div key={check.name} className="rounded border border-slate-800 bg-[#050811] p-2">
+          <div key={check.name} className="rounded border border-slate-800 bg-canvas p-2">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-slate-300">{preflightCheckLabel(check.name)}</span>
               <StateBadge state={check.status} />
@@ -832,7 +832,7 @@ function PreflightMetadata({ check }: { check: PreflightCheck }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {entries.map(([label, value]) => (
-        <span key={`${label}:${value}`} className="rounded border border-slate-700/70 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300">
+        <span key={`${label}:${value}`} className="rounded border border-slate-700/70 bg-slate-900/70 px-2 py-1 text-xs text-slate-300">
           <span className="text-slate-500">{label}</span> {value}
         </span>
       ))}
@@ -897,7 +897,7 @@ function listCount(value: unknown): string {
 
 export function DeploymentPlanSummary({ plan }: { plan: DeploymentPlan }) {
   return (
-    <div className="space-y-3 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2">
+    <div className="space-y-3 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2">
       <div className="grid gap-2 sm:grid-cols-3">
         <Metric label="Target" value={<StateBadge state={plan.target} />} />
         <Metric label="Service" value={<span className="font-mono text-slate-300">{plan.service_name || "-"}</span>} />
@@ -905,10 +905,10 @@ export function DeploymentPlanSummary({ plan }: { plan: DeploymentPlan }) {
       </div>
       {plan.files.length > 0 && (
         <div>
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Files</span>
+          <span className="mb-1 block text-xs font-bold tracking-normal text-slate-500">Files</span>
           <div className="space-y-1">
             {plan.files.map((file) => (
-              <code key={file} className="block rounded border border-slate-800 bg-[#050811] px-2 py-1 text-[10px] text-emerald-300">
+              <code key={file} className="block rounded border border-slate-800 bg-canvas px-2 py-1 text-xs text-emerald-300">
                 {file}
               </code>
             ))}
@@ -916,17 +916,17 @@ export function DeploymentPlanSummary({ plan }: { plan: DeploymentPlan }) {
         </div>
       )}
       <div>
-        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Commands</span>
+        <span className="mb-1 block text-xs font-bold tracking-normal text-slate-500">Commands</span>
         <div className="space-y-1">
           {plan.commands.map((command) => (
-            <code key={command} className="block whitespace-pre-wrap rounded border border-slate-800 bg-[#050811] px-2 py-1 text-[10px] text-sky-300">
+            <code key={command} className="block whitespace-pre-wrap rounded border border-slate-800 bg-canvas px-2 py-1 text-xs text-sky-300">
               {command}
             </code>
           ))}
         </div>
       </div>
       {plan.notes.length > 0 && (
-        <div className="space-y-1 text-[11px] text-slate-400">
+        <div className="space-y-1 text-xs text-slate-400">
           {plan.notes.map((note) => (
             <div key={note}>{note}</div>
           ))}
@@ -952,14 +952,14 @@ export function DeploymentOperationSummary({
   const hasControllerState =
     operation.controller_id || operation.heartbeat_at || operation.lease_expires_at;
   return (
-    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-[#0b0f19]/60 p-3 text-xs sm:col-span-2">
+    <div className="space-y-2 rounded-lg border border-slate-800/80 bg-inset/60 p-3 text-xs sm:col-span-2">
       <div className="grid gap-2 sm:grid-cols-4">
         <Metric label="Operation" value={<span className="font-mono text-slate-300">{operation.operation_id.slice(0, 8)}</span>} />
         <Metric label="Action" value={<span className="text-slate-300">{operation.action}</span>} />
         <Metric label="Status" value={<StateBadge state={operation.status} />} />
         <Metric label="Execution" value={<ExecutionModeBadge mode={execution} />} />
       </div>
-      <div className="rounded border border-slate-800 bg-[#050811] px-3 py-2 text-[11px] text-slate-400">
+      <div className="rounded border border-slate-800 bg-canvas px-3 py-2 text-xs text-slate-400">
         {execution.description}
       </div>
       {hasControllerState && (
@@ -967,7 +967,7 @@ export function DeploymentOperationSummary({
           <Metric
             label="Controller"
             value={
-              <span className="break-all font-mono text-[10px] text-slate-300">
+              <span className="break-all font-mono text-xs text-slate-300">
                 {operation.controller_id || "-"}
               </span>
             }
@@ -983,7 +983,7 @@ export function DeploymentOperationSummary({
         </div>
       )}
       {typeof operation.metadata.blocked_reason === "string" && (
-        <div className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+        <div className="rounded border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
           {operation.metadata.blocked_reason}
         </div>
       )}
@@ -999,9 +999,9 @@ export function DeploymentOperationSummary({
       )}
       {commands.length > 0 && (
         <div className="space-y-1">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Commands</span>
+          <span className="block text-xs font-bold tracking-normal text-slate-500">Commands</span>
           {commands.map((command) => (
-            <code key={command} className="block whitespace-pre-wrap rounded border border-slate-800 bg-[#050811] px-2 py-1 text-[10px] text-sky-300">
+            <code key={command} className="block whitespace-pre-wrap rounded border border-slate-800 bg-canvas px-2 py-1 text-xs text-sky-300">
               {command}
             </code>
           ))}
@@ -1009,16 +1009,16 @@ export function DeploymentOperationSummary({
       )}
       {nextActions.length > 0 && (
         <div className="space-y-1">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Next Actions</span>
+          <span className="block text-xs font-bold tracking-normal text-slate-500">Next Actions</span>
           {nextActions.map((action) => (
-            <div key={action} className="rounded border border-slate-800 bg-[#050811] px-2 py-1 text-[10px] text-slate-300">
+            <div key={action} className="rounded border border-slate-800 bg-canvas px-2 py-1 text-xs text-slate-300">
               {action}
             </div>
           ))}
         </div>
       )}
       {events.map((event) => (
-        <div key={event.id} className="rounded border border-slate-800 bg-[#050811] px-2 py-1 text-[10px] text-slate-400">
+        <div key={event.id} className="rounded border border-slate-800 bg-canvas px-2 py-1 text-xs text-slate-400">
           <span className="font-semibold text-sky-300">{event.type}</span>
           <span className="mx-2 text-slate-700">/</span>
           {event.message}
@@ -1040,10 +1040,10 @@ function OperationOutput({
   const toneClass = tone === "sky" ? "text-sky-300" : "text-amber-300";
   return (
     <div className="space-y-1">
-      <span className={`block text-[10px] font-bold uppercase tracking-wider ${toneClass}`}>
+      <span className={`block text-xs font-bold tracking-normal ${toneClass}`}>
         {title}
       </span>
-      <code className="block max-h-40 overflow-auto whitespace-pre-wrap rounded border border-slate-800 bg-[#050811] px-2 py-1 text-[10px] text-slate-300">
+      <code className="block max-h-40 overflow-auto whitespace-pre-wrap rounded border border-slate-800 bg-canvas px-2 py-1 text-xs text-slate-300">
         {body}
       </code>
     </div>
@@ -1118,7 +1118,7 @@ function ExecutionModeBadge({
   }[mode.tone];
   return (
     <span
-      className={`inline-flex max-w-full items-center rounded border px-2 py-1 font-mono text-[10px] ${toneClass}`}
+      className={`inline-flex max-w-full items-center rounded border px-2 py-1 font-mono text-xs ${toneClass}`}
       title={mode.description}
     >
       <span className={compact ? "truncate" : "whitespace-normal break-words"}>
@@ -1152,7 +1152,7 @@ export function DeploymentsPanel({
             <span className="text-xs text-slate-400">{deployment.target}</span>
             <span className="text-xs text-slate-400">{deployment.env}</span>
             <StateBadge state={deployment.status} />
-            <span className="break-all font-mono text-[10px] text-slate-500">{deployment.endpoint || "-"}</span>
+            <span className="break-all font-mono text-xs text-slate-500">{deployment.endpoint || "-"}</span>
           </div>
         ))}
         {deployments.length === 0 && !error && (
@@ -1198,7 +1198,7 @@ export function DeploymentOperationsPanel({
             }`}
             onClick={() => onSelect(item)}
           >
-            <span className="font-mono text-[10px] font-semibold text-sky-300">
+            <span className="font-mono text-xs font-semibold text-sky-300">
               {item.operation_id.slice(0, 8)}
             </span>
             <span className="font-bold text-slate-200">{item.workload_name}</span>
@@ -1207,7 +1207,7 @@ export function DeploymentOperationsPanel({
             <span className="text-xs text-slate-400">{item.action}</span>
             <ExecutionModeBadge mode={operationExecutionMode(item)} compact />
             <StateBadge state={item.status} />
-            <span className="text-[10px] text-slate-500">{formatDate(item.created_at)}</span>
+            <span className="text-xs text-slate-500">{formatDate(item.created_at)}</span>
           </button>
         ))}
         {operations.length === 0 && !error && (
@@ -1220,7 +1220,7 @@ export function DeploymentOperationsPanel({
         <div className="border-t border-slate-800/50 p-4 text-center">
           <button
             type="button"
-            className="rounded-lg border border-slate-800 bg-[#0e1322] px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:text-slate-600"
+            className="rounded-lg border border-slate-800 bg-panel px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:text-slate-600"
             disabled={isFetchingNextPage}
             onClick={onLoadMore}
           >
@@ -1275,7 +1275,7 @@ export function ControllerQueuePanel({
           <Metric label="Running" value={<span className="font-mono text-slate-300">{running.length}</span>} />
           <Metric label="Target / Env" value={<span className="text-slate-300">{controllerTarget} / {controllerEnv}</span>} />
         </div>
-        <div className="rounded-lg border border-sky-500/20 bg-sky-500/10 p-3 text-[11px] text-sky-100">
+        <div className="rounded-lg border border-sky-500/20 bg-sky-500/10 p-3 text-xs text-sky-100">
           <div>
             Kubernetes Apply, Logs, and Undeploy operations stay queued until a CLI
             controller or in-cluster controller processes them.
@@ -1287,7 +1287,7 @@ export function ControllerQueuePanel({
             <ControllerCommand label="In-cluster controller" command={helmCommand} />
           </div>
         </div>
-        <div className="divide-y divide-slate-800/50 rounded-lg border border-slate-800 bg-[#050811]">
+        <div className="divide-y divide-slate-800/50 rounded-lg border border-slate-800 bg-canvas">
           {error ? (
             <div className="p-4">
               <ErrorMessage error={error} fallback="Unable to load controller operations." />
@@ -1300,14 +1300,14 @@ export function ControllerQueuePanel({
               className="grid w-full gap-3 p-3 text-left text-xs transition-colors hover:bg-slate-800/30 md:grid-cols-[90px_1fr_80px_80px_120px_120px]"
               onClick={() => onSelect(operation)}
             >
-              <span className="font-mono text-[10px] font-semibold text-sky-300">
+              <span className="font-mono text-xs font-semibold text-sky-300">
                 {operation.operation_id.slice(0, 8)}
               </span>
               <span className="font-semibold text-slate-200">{operation.workload_name}</span>
               <span className="text-slate-400">{operation.action}</span>
               <StateBadge state={operation.status} />
-              <span className="text-[10px] text-slate-500">{formatDate(operation.updated_at || operation.created_at)}</span>
-              <span className="truncate font-mono text-[10px] text-slate-500">
+              <span className="text-xs text-slate-500">{formatDate(operation.updated_at || operation.created_at)}</span>
+              <span className="truncate font-mono text-xs text-slate-500">
                 {operation.controller_id || "-"}
               </span>
             </button>
@@ -1326,10 +1326,10 @@ export function ControllerQueuePanel({
 function ControllerCommand({ label, command }: { label: string; command: string }) {
   return (
     <div className="grid gap-1 md:grid-cols-[130px_1fr] md:items-start">
-      <span className="text-[10px] font-semibold uppercase text-sky-200">
+      <span className="text-xs font-semibold uppercase text-sky-200">
         {label}
       </span>
-      <code className="whitespace-pre-wrap break-words rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] text-sky-300">
+      <code className="whitespace-pre-wrap break-words rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-xs text-sky-300">
         {command}
       </code>
     </div>
@@ -1403,26 +1403,26 @@ export function AuditEventsPanel({
             className="grid gap-3 p-5 text-sm md:grid-cols-[160px_1fr_150px_1fr]"
           >
             <div>
-              <div className="font-mono text-[10px] font-semibold text-sky-300">
+              <div className="font-mono text-xs font-semibold text-sky-300">
                 {event.event_id}
               </div>
-              <div className="mt-1 text-[10px] text-slate-500">
+              <div className="mt-1 text-xs text-slate-500">
                 {formatDate(event.timestamp)}
               </div>
             </div>
             <div>
               <div className="font-semibold text-slate-200">{event.action}</div>
-              <div className="mt-1 break-all font-mono text-[10px] text-slate-500">
+              <div className="mt-1 break-all font-mono text-xs text-slate-500">
                 {event.actor}
               </div>
             </div>
             <div>
               <StateBadge state={event.resource_type} />
-              <div className="mt-1 break-all font-mono text-[10px] text-slate-500">
+              <div className="mt-1 break-all font-mono text-xs text-slate-500">
                 {event.resource_id}
               </div>
             </div>
-            <pre className="max-h-24 overflow-auto rounded border border-slate-900 bg-[#050811] p-2 text-[10px] text-emerald-400/80">
+            <pre className="max-h-24 overflow-auto rounded border border-slate-900 bg-canvas p-2 text-xs text-emerald-400/80">
               {JSON.stringify(event.metadata || {}, null, 2)}
             </pre>
           </div>
@@ -1437,7 +1437,7 @@ export function AuditEventsPanel({
         <div className="border-t border-slate-800/50 p-4 text-center">
           <button
             type="button"
-            className="rounded-lg border border-slate-800 bg-[#0e1322] px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:text-slate-600"
+            className="rounded-lg border border-slate-800 bg-panel px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:text-slate-600"
             disabled={isFetchingNextPage}
             onClick={onLoadMore}
           >
@@ -1462,11 +1462,11 @@ function AuditFilterInput({
 }) {
   return (
     <label>
-      <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+      <span className="mb-1.5 block text-xs font-bold tracking-normal text-slate-400">
         {label}
       </span>
       <input
-        className="w-full rounded-lg border border-slate-800 bg-[#090d16] px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
+        className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 outline-none focus:border-slate-700"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}

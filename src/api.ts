@@ -476,6 +476,8 @@ export const api = {
         ...(teamId ? { team_id: teamId } : {})
       })
     }),
+  providerModels: (provider: string) =>
+    request<string[]>(`/v1/model-providers/${encodeURIComponent(provider)}/models`),
   modelProviders: () => request<string[]>("/v1/model-providers"),
   createModelAgent: (body: { name: string; provider: string; model: string; instructions: string }) =>
     request<WorkloadInfo>("/v1/model-agents", { method: "POST", body: JSON.stringify(body) }),

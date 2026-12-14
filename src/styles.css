@@ -47,6 +47,7 @@ h1 { font-size: 26px; font-weight: 580; letter-spacing: -.035em; margin-bottom: 
 .secondary { border: 1px solid #41494e; }
 .workload { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px; overflow-wrap: anywhere; }
 .transcript { height: clamp(320px, calc(100dvh - 412px), 790px); overflow-y: auto; padding: 24px; background: #15181a; overflow-wrap: anywhere; }
+.transcript-content { display: flex; flex-direction: column; justify-content: flex-end; gap: 20px; min-height: 100%; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 @media (max-width: 767px) {
   .rail { position: sticky; inset: 0 0 auto; padding: 10px 14px; width: 100%; border: 0; border-bottom: 1px solid #303438; }

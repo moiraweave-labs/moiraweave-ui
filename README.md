@@ -1,13 +1,17 @@
 # MoiraWeave UI
 
-Ops dashboard for MoiraWeave, the self-hosted AI workload and agent operations
-platform.
+Follow a message from the conversation to its run, inspect events and
+artifacts, and check deployment health. The dashboard talks to the
+MoiraWeave API Gateway. The worker communicates with the agent runtime.
 
-The UI talks only to the MoiraWeave API Gateway. It does not connect directly to
-Redis, Postgres, Kubernetes, or agent runtimes.
+[Run the stack](https://moiraweave-labs.github.io/moiraweave-docs/quickstart/) · [Try Ollama](https://moiraweave-labs.github.io/moiraweave-docs/local-assistant/) · [Develop the UI](#development)
 
-`moira init` includes this image in the generated local `docker-compose.yml`.
-`moira up` starts the dashboard with API, worker, storage, and workload services.
+![A local assistant answering a follow-up question in the agent console](assets/conversation.png)
+
+Use **Inspect** on a reply to view that turn. Open **Operations** if a
+message stays queued or the agent stops responding.
+
+![Operations showing worker, Postgres, Redis and vector store checks](assets/operations.png)
 
 ## Features
 

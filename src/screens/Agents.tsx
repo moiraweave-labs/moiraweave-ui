@@ -16,7 +16,7 @@ import {
   RefreshCcw,
   Send
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, streamRunEvents } from "../api";
@@ -222,15 +222,10 @@ export function AgentConsole() {
     [historyItems]
   );
 
+  // Only an explicit inspection should pin an older turn.
   useEffect(() => {
-    if (!selectedMessageId) {
-      setSelectedMessageId(latestRunMessage?.message_id || null);
-      return;
-    }
-    if (!historyItems.some((item) => item.message_id === selectedMessageId)) {
-      setSelectedMessageId(latestRunMessage?.message_id || null);
-    }
-  }, [historyItems, latestRunMessage?.message_id, selectedMessageId]);
+    setSelectedMessageId(null);
+  }, [selected?.session_id]);
 
   useEffect(() => {
     if (!activeRunCursors.length || !agent || !selected?.session_id) return;
@@ -319,10 +314,13 @@ export function AgentConsole() {
       queryClient.invalidateQueries({ queryKey: ["sessions", agent] });
     }
   });
+  const followLatest = useRef(true);
   const send = useMutation({
     mutationFn: () => api.message(agent, selected!.session_id, message),
     onSuccess: () => {
       setMessage("");
+      setSelectedMessageId(null);
+      followLatest.current = true;
       queryClient.invalidateQueries({ queryKey: ["history", agent, selected?.session_id] });
       queryClient.invalidateQueries({ queryKey: ["session-health", agent, selected?.session_id] });
       queryClient.invalidateQueries({ queryKey: ["runs"] });
@@ -331,6 +329,8 @@ export function AgentConsole() {
   const retry = useMutation({
     mutationFn: (text: string) => api.message(agent, selected!.session_id, text),
     onSuccess: () => {
+      setSelectedMessageId(null);
+      followLatest.current = true;
       queryClient.invalidateQueries({ queryKey: ["history", agent, selected?.session_id] });
       queryClient.invalidateQueries({ queryKey: ["session-health", agent, selected?.session_id] });
       queryClient.invalidateQueries({ queryKey: ["runs"] });
@@ -348,10 +348,28 @@ export function AgentConsole() {
   const diagnostics = useRef<HTMLDetailsElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const lastMessage = filteredHistory[filteredHistory.length - 1]?.message_id;
-  useEffect(() => {
+
+  useLayoutEffect(() => {
+    followLatest.current = true;
+  }, [selected?.session_id, historyFilter]);
+
+  useLayoutEffect(() => {
     const node = transcript.current;
-    if (node) node.scrollTop = node.scrollHeight;
-  }, [selected?.session_id, lastMessage]);
+    if (!node) return;
+    if (followLatest.current) node.scrollTop = node.scrollHeight;
+  }, [selected?.session_id, historyFilter, lastMessage]);
+
+  useLayoutEffect(() => {
+    const node = transcript.current;
+    if (!node) return;
+    // A reply can reflow after fonts load, or when the viewport changes.
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) node.scrollTop = node.scrollHeight;
+    });
+    observer.observe(node);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -541,97 +559,107 @@ export function AgentConsole() {
             </p>
           )}
           {selected && <AgentSessionHealthSummary health={sessionHealth.data} loading={sessionHealth.isLoading} />}
-          <div ref={transcript} className="transcript space-y-5" role="log" aria-label="Conversation">
-            {history.error && (
-              <ErrorMessage
-                error={history.error}
-                fallback="Unable to load agent message history."
-              />
-            )}
-            {sessionHealth.error && (
-              <ErrorMessage
-                error={sessionHealth.error}
-                fallback="Unable to load session health."
-              />
-            )}
-            {send.error && (
-              <ErrorMessage error={send.error} fallback="Unable to send message." />
-            )}
-            {retry.error && (
-              <ErrorMessage error={retry.error} fallback="Unable to retry message." />
-            )}
-            {cancelRun.error && (
-              <ErrorMessage error={cancelRun.error} fallback="Unable to cancel run." />
-            )}
-            {history.hasNextPage && (
-              <button
-                className="w-full rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800/60 disabled:opacity-50"
-                disabled={history.isFetchingNextPage}
-                onClick={() => history.fetchNextPage()}
-                type="button"
-              >
-                {history.isFetchingNextPage ? "Loading messages..." : "Load earlier messages"}
-              </button>
-            )}
-            {filteredHistory.map((item, index) => (
-              <MessageBubble
-                key={item.message_id}
-                message={item}
-                hasReply={item.role === "user" && !!item.run_id && filteredHistory[index + 1]?.run_id === item.run_id}
-                selected={selectedRunMessage?.message_id === item.message_id}
-                onCancel={canOperate ? (runId) => cancelRun.mutate(runId) : undefined}
-                onInspect={(message) => {
-                  setSelectedMessageId(message.message_id);
-                  if (diagnostics.current) {
-                    diagnostics.current.open = true;
-                    diagnostics.current.scrollIntoView({ block: "nearest" });
-                  }
-                }}
-                onRetry={canOperate ? (text) => retry.mutate(text) : undefined}
-              />
-            ))}
-            {!selected && (
-              <div className="flex flex-col items-center justify-center h-full py-16 text-center text-slate-500">
-                <Bot className="h-10 w-10 text-slate-700 mb-2" />
-                <p className="text-sm font-semibold">Ready for Conversation</p>
-                <p className="text-xs text-slate-600 max-w-xs mt-1">
-                  {agent
-                    ? "Start a session to send your first message."
-                    : "Create or select an agent workload to start chatting."}
-                </p>
-                <div className="mt-4">
-                  {agent ? (
-                    <button
-                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-600 disabled:opacity-50"
-                      onClick={() => create.mutate()}
-                      disabled={!canOperate || create.isPending}
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      Start session
-                    </button>
-                  ) : (
-                    <Link
-                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-600"
-                      to="/"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Create agent workload
-                    </Link>
-                  )}
+          <div
+            ref={transcript}
+            className="transcript"
+            role="log"
+            aria-label="Conversation"
+            onScroll={({ currentTarget: node }) => {
+              followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 36;
+            }}
+          >
+            <div className="transcript-content">
+              {history.error && (
+                <ErrorMessage
+                  error={history.error}
+                  fallback="Unable to load agent message history."
+                />
+              )}
+              {sessionHealth.error && (
+                <ErrorMessage
+                  error={sessionHealth.error}
+                  fallback="Unable to load session health."
+                />
+              )}
+              {send.error && (
+                <ErrorMessage error={send.error} fallback="Unable to send message." />
+              )}
+              {retry.error && (
+                <ErrorMessage error={retry.error} fallback="Unable to retry message." />
+              )}
+              {cancelRun.error && (
+                <ErrorMessage error={cancelRun.error} fallback="Unable to cancel run." />
+              )}
+              {history.hasNextPage && (
+                <button
+                  className="w-full rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800/60 disabled:opacity-50"
+                  disabled={history.isFetchingNextPage}
+                  onClick={() => history.fetchNextPage()}
+                  type="button"
+                >
+                  {history.isFetchingNextPage ? "Loading messages..." : "Load earlier messages"}
+                </button>
+              )}
+              {filteredHistory.map((item, index) => (
+                <MessageBubble
+                  key={item.message_id}
+                  message={item}
+                  hasReply={item.role === "user" && !!item.run_id && filteredHistory[index + 1]?.run_id === item.run_id}
+                  selected={selectedRunMessage?.message_id === item.message_id}
+                  onCancel={canOperate ? (runId) => cancelRun.mutate(runId) : undefined}
+                  onInspect={(message) => {
+                    setSelectedMessageId(message.message_id);
+                    if (diagnostics.current) {
+                      diagnostics.current.open = true;
+                      diagnostics.current.scrollIntoView({ block: "nearest" });
+                    }
+                  }}
+                  onRetry={canOperate ? (text) => retry.mutate(text) : undefined}
+                />
+              ))}
+              {!selected && (
+                <div className="flex flex-col items-center justify-center h-full py-16 text-center text-slate-500">
+                  <Bot className="h-10 w-10 text-slate-700 mb-2" />
+                  <p className="text-sm font-semibold">Ready for Conversation</p>
+                  <p className="text-xs text-slate-600 max-w-xs mt-1">
+                    {agent
+                      ? "Start a session to send your first message."
+                      : "Create or select an agent workload to start chatting."}
+                  </p>
+                  <div className="mt-4">
+                    {agent ? (
+                      <button
+                        className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-600 disabled:opacity-50"
+                        onClick={() => create.mutate()}
+                        disabled={!canOperate || create.isPending}
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Start session
+                      </button>
+                    ) : (
+                      <Link
+                        className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-600"
+                        to="/"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Create agent workload
+                      </Link>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-            {selected && historyMessages.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16 text-center text-slate-500">
-                <MessageSquare className="h-8 w-8 text-slate-800 mb-1.5" />
-                <p className="text-xs font-medium">Send your first message.</p>
-              </div>
-            )}
-            {selected && historyItems.length > 0 && filteredHistory.length === 0 && (
-              <div className="rounded-lg border border-dashed border-slate-800 bg-inset/40 p-6 text-center text-xs text-slate-500">
-                No messages match this filter.
-              </div>
-            )}
+              )}
+              {selected && historyMessages.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-16 text-center text-slate-500">
+                  <MessageSquare className="h-8 w-8 text-slate-800 mb-1.5" />
+                  <p className="text-xs font-medium">Send your first message.</p>
+                </div>
+              )}
+              {selected && historyItems.length > 0 && filteredHistory.length === 0 && (
+                <div className="rounded-lg border border-dashed border-slate-800 bg-inset/40 p-6 text-center text-xs text-slate-500">
+                  No messages match this filter.
+                </div>
+              )}
+            </div>
           </div>
 
           <form className="flex gap-3 border-t border-slate-800/80 bg-panel/40 p-4" onSubmit={submit}>

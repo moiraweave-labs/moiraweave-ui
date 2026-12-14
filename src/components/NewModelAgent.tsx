@@ -1,10 +1,58 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { Plus, RefreshCcw, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { api, type WorkloadInfo } from "../api";
 import { ErrorMessage } from "./common";
 
 const field = "mt-1.5 block w-full rounded-md border border-slate-700 bg-inset px-3 py-2 text-sm font-normal text-slate-100";
+
+function ModelPicker({ provider }: { provider: string }) {
+  const [manual, setManual] = useState(false);
+  const [value, setValue] = useState("");
+  const catalog = useQuery({
+    queryKey: ["provider-models", provider],
+    queryFn: () => api.providerModels(provider),
+    retry: false,
+    refetchOnWindowFocus: false
+  });
+  const models = catalog.data ?? [];
+  const custom = manual || (!catalog.isLoading && !models.length);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor="agent-model">{custom ? "Model ID" : "Model"}</label>
+        <div className="flex items-center gap-3 text-xs text-emerald-400">
+          {(models.length > 0 || !custom) && (
+            <button type="button" className="hover:underline" onClick={() => {
+              setManual(!custom);
+              setValue("");
+            }}>{custom ? "Choose from list" : "Enter ID"}</button>
+          )}
+          <button type="button" aria-label="Refresh models" title="Refresh models"
+            disabled={catalog.isFetching} onClick={() => catalog.refetch()}>
+            <RefreshCcw size={14} className={catalog.isFetching ? "animate-spin" : ""} />
+          </button>
+        </div>
+      </div>
+      {custom ? (
+        <input id="agent-model" className={field} name="model" required pattern=".*\S.*"
+          value={value} onChange={(e) => { setManual(true); setValue(e.target.value); }}
+          maxLength={200} placeholder="Exact model ID on your server" />
+      ) : (
+        <select id="agent-model" className={field} name="model" required
+          value={models.includes(value) ? value : ""} onChange={(e) => setValue(e.target.value)}>
+          <option value="">{catalog.isLoading ? "Loading models…" : "Choose a model"}</option>
+          {models.map((model) => <option key={model} value={model}>{model}</option>)}
+        </select>
+      )}
+      <p role="status" className="mt-1 text-xs text-slate-400">
+        {catalog.isError ? "Could not refresh models. Check the server or enter an ID."
+          : !catalog.isLoading && !models.length ? "No models listed. Check the provider or enter an ID." : ""}
+      </p>
+    </div>
+  );
+}
 
 export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -13,6 +61,8 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
   const providers = useQuery({
     queryKey: ["model-providers"], queryFn: api.modelProviders, enabled: open, retry: false
   });
+  const [choice, setChoice] = useState("");
+  const provider = providers.data?.includes(choice) ? choice : providers.data?.[0] ?? "";
   const create = useMutation({
     mutationFn: api.createModelAgent,
     onSuccess: (agent) => {
@@ -28,7 +78,7 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
   return (
     <>
       <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:underline"
-        onClick={() => { create.reset(); setOpen(true); dialog.current?.showModal(); }}>
+        onClick={() => { create.reset(); setChoice(""); setOpen(true); dialog.current?.showModal(); }}>
         <Plus size={14} />New agent
       </button>
       <dialog ref={dialog} aria-labelledby="create-agent-title" onClose={() => setOpen(false)}
@@ -56,13 +106,11 @@ export function NewModelAgent({ onCreated }: { onCreated: (name: string) => void
             </label>
             <p id="name-hint" className="!mt-1 text-xs text-slate-400">Start with a lowercase letter. Use lowercase letters, numbers and hyphens.</p>
             <label className="block">Provider
-              <select name="provider" className={field} required>
+              <select name="provider" className={field} required value={provider} onChange={(event) => setChoice(event.target.value)}>
                 {providers.data.map((id) => <option key={id} value={id}>{id === "ollama" ? "Ollama" : "OpenAI compatible"}</option>)}
               </select>
             </label>
-            <label className="block">Model ID
-              <input className={field} name="model" required pattern=".*\S.*" maxLength={200} placeholder="Exact model ID on your server" />
-            </label>
+            <ModelPicker key={provider} provider={provider} />
             <label className="block">Instructions <span className="text-slate-400">(optional)</span>
               <textarea name="instructions" className={field} rows={4} maxLength={8000} placeholder="Summarize changes for release notes. Flag breaking changes first." />
             </label>

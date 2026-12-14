@@ -646,6 +646,14 @@ async function mockApi(
       return;
     }
 
+    if (path === "/v1/model-providers/ollama/models") {
+      await json(["gemma4:12b", "other-model"]);
+      return;
+    }
+    if (path === "/v1/model-providers/openai/models") {
+      await json({ detail: "catalog unavailable" }, 502);
+      return;
+    }
     if (path === "/v1/model-providers") {
       await json(["ollama", "openai"]);
       return;
@@ -1886,7 +1894,17 @@ test("creates a model agent and switches the console to it", async ({ page }) =>
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Agent name").fill("analyst");
   await dialog.getByLabel("Provider").selectOption("ollama");
-  await dialog.getByLabel("Model ID").fill("gemma4:12b");
+  const picker = dialog.getByLabel("Model", { exact: true });
+  await picker.selectOption("other-model");
+  await dialog.getByLabel("Provider").selectOption("openai");
+  await expect(dialog.getByText(/Could not refresh models/)).toBeVisible();
+  await expect(dialog.getByLabel("Model ID")).toHaveValue("");
+  await dialog.getByLabel("Model ID").fill("custom");
+  await dialog.getByLabel("Provider").selectOption("ollama");
+  await expect(picker).toHaveValue("");
+  await picker.selectOption("gemma4:12b");
+  await dialog.getByRole("button", { name: "Refresh models" }).click();
+  await expect(picker).toHaveValue("gemma4:12b");
   await dialog.getByLabel("Instructions").fill("Answer in Spanish.");
   const sent = page.waitForRequest("**/v1/model-agents");
   await dialog.getByRole("button", { name: "Create agent" }).click();

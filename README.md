@@ -17,7 +17,9 @@ message stays queued or the agent stops responding.
 
 [Configure a model provider](https://github.com/moiraweave-labs/moiraweave#create-a-model-agent)
 on the gateway and worker. As an administrator, open **Agents → New agent**.
-Enter a unique name, choose a provider and supply an existing model ID.
+Enter a unique name and choose a provider. Select a chat model from the list
+or choose **Enter ID**. Refresh the list after adding a model. If the gateway
+cannot reach the catalog, enter the model ID manually.
 Use instructions to set the assistant’s behavior. Keep API keys on the server.
 
 ![Creating an Ollama agent with Gemma and a one-word response instruction](assets/new-model-agent.png)

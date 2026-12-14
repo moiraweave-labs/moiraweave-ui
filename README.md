@@ -13,6 +13,21 @@ message stays queued or the agent stops responding.
 
 ![Operations showing worker, Postgres, Redis and vector store checks](assets/operations.png)
 
+## Create a model agent
+
+[Configure a model provider](https://github.com/moiraweave-labs/moiraweave#create-a-model-agent)
+on the gateway and worker. As an administrator, open **Agents → New agent**.
+Enter a unique name, choose a provider and supply an existing model ID.
+Use instructions to set the assistant’s behavior. Keep API keys on the server.
+
+![Creating an Ollama agent with Gemma and a one-word response instruction](assets/new-model-agent.png)
+
+Choose **Create agent** and **Start session**. In this example, Gemma answered
+“Lisbon” and used the session history to identify the country in a follow-up.
+The provider receives up to 12 previous messages from the same chat.
+
+![The new agent using context from the previous question](assets/native-chat.png)
+
 ## Features
 
 - Guided workload creation from templates plus next-step actions and advanced

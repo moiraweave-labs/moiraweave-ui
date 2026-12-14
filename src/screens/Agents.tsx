@@ -38,6 +38,7 @@ import {
   PermissionNotice,
   StateBadge
 } from "../components/common";
+import { NewModelAgent } from "../components/NewModelAgent";
 import { MessageBubble } from "../components/MessageBubble";
 import {
   agentChannels,
@@ -51,7 +52,7 @@ import {
 type HistoryFilter = "all" | "active" | "attention" | "artifacts";
 
 export function AgentConsole() {
-  const { canOperate } = useAuthProfile();
+  const { canOperate, canAdmin } = useAuthProfile();
   const workloads = useQuery({ queryKey: ["workloads"], queryFn: api.workloads });
   const agents = useMemo(
     () => (workloads.data || []).filter((item) => item.type === "agent-service"),
@@ -425,7 +426,16 @@ export function AgentConsole() {
             />
           )}
           <div>
-            <label htmlFor="agent-picker" className="block text-xs font-bold tracking-normal text-slate-400 mb-1.5">Select Agent</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="agent-picker" className="text-xs font-bold text-slate-400">Select Agent</label>
+              {canAdmin && <NewModelAgent onCreated={(name) => {
+                setAgent(name);
+                setSelected(null);
+                setSelectedMessageId(null);
+                setMessage("");
+                setSearchParams({ agent: name }, { replace: true });
+              }} />}
+            </div>
             <select
               className="w-full rounded-lg border border-slate-800 bg-inset px-3 py-2 text-xs text-slate-200 focus:border-slate-700 outline-none"
               id="agent-picker" value={agent}

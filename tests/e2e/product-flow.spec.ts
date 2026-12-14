@@ -1507,6 +1507,7 @@ test("opens paginated agent history from a deep-linked session", async ({ page }
   await expect(page.getByText("Created demo-agent")).toBeVisible();
 
   await page.goto("/agents?agent=demo-agent&session_id=session-51");
+  await expect(page.getByText("history-101", { exact: true })).toBeInViewport();
   await expect(page.getByText("history-2", { exact: true })).toBeVisible();
   await expect(page.getByText("history-1", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Load earlier messages" }).click();
@@ -1830,4 +1831,27 @@ test("uses mobile navigation, signs out and keeps credentials out of the dashboa
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByPlaceholder("Password")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("moiraweave.token"))).toBeNull();
+});
+
+test("anchors a short conversation above the composer and follows viewport changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("link", { name: "Open agent console" }).click();
+  await page.getByRole("button", { name: "Start session" }).first().click();
+  await page.getByPlaceholder("Message demo-agent...").fill("Bottom alignment");
+  await page.getByRole("button", { name: "Send" }).click();
+  const log = page.getByRole("log", { name: "Conversation" });
+  await expect(log.getByText("Bottom alignment", { exact: true })).toBeVisible();
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    await expect.poll(() => log.evaluate(node => {
+      const bottom = node.firstElementChild?.lastElementChild;
+      return bottom ? Math.abs(node.getBoundingClientRect().bottom - bottom.getBoundingClientRect().bottom) : Infinity;
+    })).toBeLessThan(30);
+  }
 });

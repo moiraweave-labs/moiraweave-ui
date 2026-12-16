@@ -47,6 +47,26 @@ the server, the tool and the outcome alongside the answer.
 
 ![A successful inventory stock lookup returning 327 units](assets/mcp-inventory.png)
 
+## Ask questions about a document
+
+Sign in as an administrator and open your own Ollama or OpenAI-compatible
+agent session with MCP tools disabled. Select **Document** and attach one
+UTF-8 `.txt` or `.md` file of up to 32,000 characters. Ask a specific
+question about the file. Expand the filename under your question to compare
+the numbered excerpts with the model's answer. Models can cite incorrectly.
+
+Each direct or scheduled question sends up to three matching excerpts to
+the configured model provider. Use only material you can share with that
+provider and anyone who can inspect the run. Removing or replacing a file
+preserves prior run inputs, replies and chat history. Start a new session
+to ask questions without that history.
+
+![Session document and search mode in the agent console](assets/session-document.png)
+
+Open **1 document** to check the search mode, replace the file or remove it.
+Keyword mode uses terms from the question. Semantic mode uses the gateway's
+local embedding model. This feature requires the session document API.
+
 ## Schedule a message
 
 Sign in as an administrator and open one of your sessions under **Agents**.

@@ -156,7 +156,7 @@ function DocumentSource({ name, sections, runId }: { name: string; sections: num
     {open && (run.isLoading ? <p>Loading excerpts…</p> : Array.isArray(excerpts) ?
       excerpts.map(item => item && Number.isInteger(item.section) && typeof item.text === "string" &&
         <blockquote key={item.section} className="mt-2 whitespace-pre-wrap break-words border-l border-emerald-300/50 pl-3 leading-relaxed">
-          [{item.section}] {item.text}
+          [{item.section}] {typeof item.file === "string" && <strong>{item.file} · </strong>}{item.text}
         </blockquote>) : <p>Excerpts unavailable.</p>)}
   </details>;
 }

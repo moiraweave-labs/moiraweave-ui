@@ -85,7 +85,13 @@ The gateway keeps sending messages when the browser is closed.
 ![Schedule dialog for an hourly message to Atlas](assets/schedule.png)
 
 Open **Scheduled** to edit or pause. To resume, open **Schedule**, check the
-next delivery time and select **Resume**. Deleting the schedule preserves the
+next delivery time and select **Resume**. This sends only the time to the
+gateway and skips deliveries missed during the pause. It requires a gateway
+with the `/schedule/resume` endpoint. If another tab resumed the schedule
+first, review the refreshed state before trying again.
+
+To replace the message or interval, select **Edit message or repeat interval**
+and choose **Save and resume**. Deleting the schedule preserves the
 conversation. Use **View last run** to inspect the result. If delivery was
 interrupted, check the chat before scheduling another message.
 

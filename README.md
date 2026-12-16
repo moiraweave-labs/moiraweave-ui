@@ -98,11 +98,24 @@ the conversation. The list refreshes every 15 seconds.
 
 ![Schedules for three agents with active and paused messages](assets/schedules.png)
 
-**Needs attention** includes failed dispatches, deliveries pending for
-over five minutes, and failed or lost runs. Check **Last run** for the
-execution result. A completed schedule only means its message was queued.
+### Review schedule alerts
 
-Requires a gateway with the session schedules migration and `GET /v1/schedules`.
+The bell beside the logo and the browser tab show how many of your schedules
+need attention. Select the bell to open **Needs attention** across all agents.
+The console checks every 30 seconds while signed in as an administrator.
+Browsers can delay checks in background tabs. Closing the console stops
+checks. No browser notification permission or external messaging is required.
+
+![Two scheduled messages needing attention in the agent console](assets/schedule-alerts.png)
+
+Dispatch errors and failed or lost runs appear on the next check. Overdue
+messages, unconfirmed dispatches and queued runs are flagged after five
+minutes. Check the conversation before retrying an unconfirmed delivery.
+Only the latest run counts for each schedule. A completed schedule means
+the message was queued. Open **Last run** to see how execution ended.
+
+Requires a gateway with the session schedules migration, `GET /v1/schedules`
+and `GET /v1/schedules/attention`.
 
 ## Features
 

@@ -133,6 +133,7 @@ const openClawWorkload: Workload = {
 async function mockApi(
   page: Page,
   options: {
+    overdueSchedule?: boolean;
     modelAgent?: boolean;
     artifactLibraryFailure?: boolean;
     auditEventsFailure?: boolean;
@@ -158,7 +159,10 @@ async function mockApi(
 ) {
   const workloads: Workload[] = [];
   let document: Record<string, unknown> | null = null;
-  let schedule: Record<string, unknown> | null = null;
+  let schedule: Record<string, unknown> | null = options.overdueSchedule ? {
+    message: "Review project activity", state: "active", every_minutes: 60,
+    next_at: "2026-01-01T10:00:00Z"
+  } : null;
   const sessions: Array<{
     session_id: string;
     agent_name: string;
@@ -999,13 +1003,18 @@ async function mockApi(
       return;
     }
 
+    const overdue = Boolean(options.overdueSchedule && schedule?.state === "active");
+    if (path === "/v1/schedules/attention") {
+      await json({ count: overdue ? 1 : 0 });
+      return;
+    }
     if (path === "/v1/schedules") {
       const state = url.searchParams.get("state");
       const agent = url.searchParams.get("agent") || "";
-      const matches = "demo-agent".includes(agent) && (state === "all" || schedule?.state === state);
+      const matches = "demo-agent".includes(agent) && (state === "all" || schedule?.state === state || (state === "attention" && overdue));
       await json(schedule && matches ? [{
         ...schedule, agent_name: "demo-agent", session_id: "session1",
-        last_at: null, last_run_id: null, last_run_status: null, needs_attention: false
+        last_at: null, last_run_id: null, last_run_status: null, needs_attention: overdue, attention_reason: overdue ? "overdue" : null
       }] : []);
       return;
     }
@@ -1945,6 +1954,39 @@ test("attaches, replaces and removes a session document", async ({ page }) => {
   page.once("dialog", confirmation => confirmation.accept());
   await click("Remove");
   await expect(page.getByRole("button", { name: "Document", exact: true })).toBeVisible();
+});
+
+test("clears the schedule alert title on sign out", async ({ page }) => {
+  await mockApi(page, { overdueSchedule: true });
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveTitle("(1) MoiraWeave");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveTitle("MoiraWeave");
+  await expect(page.getByRole("link", { name: "1 schedule needs attention" })).toHaveCount(0);
+});
+
+test("opens personal schedule alerts and clears the count after pausing a late message", async ({ page }) => {
+  await mockApi(page, { overdueSchedule: true });
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const badge = page.getByRole("link", { name: "1 schedule needs attention" });
+  await expect(page).toHaveTitle("(1) MoiraWeave");
+  await badge.click();
+  await expect(page.getByLabel("Schedule status")).toHaveValue("attention");
+  await expect(page.getByText(/Overdue by more than five minutes/)).toBeVisible();
+  await page.getByLabel("Filter by agent").fill("another");
+  await expect(page.getByText("No schedules match this view.")).toBeVisible();
+  await badge.click();
+  await expect(page.getByLabel("Filter by agent")).toHaveValue("");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(badge).toHaveCount(0);
+  await expect(page).toHaveTitle("MoiraWeave");
+  await expect(page.getByText("No schedules match this view.")).toBeVisible();
+  await page.getByLabel("Schedule status").selectOption("paused");
+  await expect(page.getByText("Review project activity")).toBeVisible();
 });
 
 test("schedules, pauses, resumes and removes a recurring message", async ({ page }) => {

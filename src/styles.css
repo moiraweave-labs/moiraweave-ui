@@ -20,6 +20,9 @@ h1 { font-size: 26px; font-weight: 580; letter-spacing: -.035em; margin-bottom: 
 .brand { display: flex; align-items: center; gap: 11px; font-weight: 600; font-size: 19px; letter-spacing: -.04em; }
 .rail { background: #16191b; border-right: 1px solid #303438; position: fixed; inset: 0 auto 0 0; width: 220px; display: flex; flex-direction: column; padding: 24px 14px 0; z-index: 20; }
 .rail .brand { margin-left: 10px; }
+@media (min-width: 768px) {
+  .rail .brand:has(+ .schedule-alert) { margin-left: 4px; gap: 7px; font-size: 16px; }
+}
 .rail-body { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
 .rail nav { padding: 30px 0; }
 .rail nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; font-weight: 500; font-size: 14px; color: #b6bec4; margin: 2px 0; }

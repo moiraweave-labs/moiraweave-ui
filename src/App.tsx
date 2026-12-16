@@ -1,8 +1,9 @@
 import logoUrl from "./logo.svg";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   Archive,
+  Bell,
   Bot,
   CalendarClock,
   Box,
@@ -15,9 +16,9 @@ import {
   X,
   UserPlus
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import {
   api,
   clearToken,
@@ -34,6 +35,30 @@ import { Runs } from "./screens/Runs";
 import { Schedules } from "./screens/Schedules";
 import { Security } from "./screens/Security";
 import { Workloads } from "./screens/Workloads";
+
+function ScheduleAlerts({ closeMenu }: { closeMenu: () => void }) {
+  const alerts = useQuery({
+    queryKey: ["schedules", "attention-count"],
+    queryFn: api.scheduleAttention,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: true,
+    retry: false
+  });
+  const count = alerts.data?.count ?? 0;
+  useEffect(() => {
+    const title = document.title;
+    if (count) document.title = `(${count}) ${title}`;
+    return () => { document.title = title; };
+  }, [count]);
+  if (!count) return null;
+  const label = count === 1 ? "1 schedule needs attention" : `${count} schedules need attention`;
+  return (
+    <Link to="/schedules?state=attention" onClick={closeMenu} aria-label={label} title={label}
+      className="schedule-alert ml-auto inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-400/10 px-1.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/20">
+      <Bell size={14} aria-hidden />{count > 99 ? "99+" : count}
+    </Link>
+  );
+}
 
 function Shell() {
   const [token, updateToken] = useState(getToken());
@@ -82,6 +107,7 @@ function Shell() {
       <aside className="rail">
         <div className="flex items-center justify-between">
           {brand}
+          {canSchedule && <ScheduleAlerts closeMenu={() => setMenu(false)} />}
           <button className="p-2 md:hidden" aria-label="Toggle navigation" aria-expanded={menu}
             aria-controls="primary" onClick={() => setMenu(!menu)}>
             {menu ? <X size={20} /> : <Menu size={20} />}

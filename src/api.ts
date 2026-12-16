@@ -98,6 +98,7 @@ export type ScheduleOverview = SessionSchedule & {
   session_id: string;
   last_run_status: string | null;
   needs_attention: boolean;
+  attention_reason: "dispatch_failed" | "dispatch_stalled" | "overdue" | "queue_stalled" | "run_failed" | "run_lost" | null;
 };
 
 export type AgentSession = {
@@ -683,6 +684,7 @@ export const api = {
   },
   document: (agent: string, session: string, options?: RequestInit) =>
     request<SessionDocument | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/document`, options),
+  scheduleAttention: () => request<{ count: number }>("/v1/schedules/attention"),
   schedules: (agent: string, state: string, limit: number, offset: number) => {
     const params = new URLSearchParams({ agent, state, limit: String(limit), offset: String(offset) });
     return request<ScheduleOverview[]>(`/v1/schedules?${params}`);

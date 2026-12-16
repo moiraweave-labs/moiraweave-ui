@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Pause, Search } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, type ScheduleOverview } from "../api";
 import { ScheduleDialog } from "../components/ScheduleDialog";
 import { ErrorMessage, StateBadge } from "../components/common";
@@ -11,10 +10,29 @@ const pageSize = 20;
 const field = "rounded-lg border border-line bg-inset px-3 py-2 text-sm text-slate-200";
 const intervals: Record<number, string> = { 60: "Hourly", 1440: "Every 24 hours", 10080: "Every 7 days" };
 
+const reasons: Record<NonNullable<ScheduleOverview["attention_reason"]>, string> = {
+  dispatch_failed: "Dispatch failed. Check session access before rescheduling.",
+  dispatch_stalled: "Delivery unconfirmed. Check the conversation before retrying.",
+  overdue: "Overdue by more than five minutes. Check the gateway.",
+  queue_stalled: "Queued for over five minutes. Check worker availability.",
+  run_failed: "The last run failed. Open it to review the error.",
+  run_lost: "The worker lost the last run. Check its events before retrying."
+};
+
 export function Schedules() {
-  const [agent, setAgent] = useState("");
-  const [state, setState] = useState("all");
-  const [offset, setOffset] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const agent = (params.get("agent") || "").slice(0, 120);
+  const selected = params.get("state") || "all";
+  const state = ["attention", "active", "paused", "failed", "dispatching", "completed"].includes(selected) ? selected : "all";
+  const page = Number(params.get("page"));
+  const offset = Number.isSafeInteger(page) && page > 1 && page <= 1000000 ? (page - 1) * pageSize : 0;
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (key !== "page") next.delete("page");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const query = useQuery({
     queryKey: ["schedules", agent, state, offset],
     queryFn: () => api.schedules(agent, state, pageSize + 1, offset),
@@ -30,10 +48,10 @@ export function Schedules() {
             <Search size={15} className="absolute left-3 top-3 text-slate-500" />
             <input aria-label="Filter by agent" placeholder="Find an agent" maxLength={120}
               className={field + " w-full pl-9"} value={agent}
-              onChange={event => { setAgent(event.target.value); setOffset(0); }} />
+              onChange={event => filter("agent", event.target.value)} />
           </label>
           <select className={field} aria-label="Schedule status" value={state}
-            onChange={event => { setState(event.target.value); setOffset(0); }}>
+            onChange={event => filter("state", event.target.value)}>
             <option value="all">All schedules</option>
             <option value="attention">Needs attention</option>
             <option value="active">Active</option>
@@ -46,7 +64,7 @@ export function Schedules() {
         <span className="text-xs text-slate-400">Local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
       </div>
       {state === "attention" && <p className="text-sm text-slate-400">
-        Includes failed deliveries, dispatches pending for over five minutes, and failed or lost runs.
+        Check failed deliveries and failed or lost runs. Overdue, dispatching and queued messages are flagged after five minutes.
       </p>}
       {query.error && <ErrorMessage error={query.error} fallback="Cannot load schedules." />}
       {query.isLoading && <p role="status">Loading schedules…</p>}
@@ -61,9 +79,9 @@ export function Schedules() {
       </section>}
       {(offset > 0 || (query.data?.length ?? 0) > pageSize) && (
         <div className="flex items-center justify-end gap-4 text-sm">
-          <button disabled={!offset} className="disabled:opacity-40" onClick={() => setOffset(offset - pageSize)}>Previous</button>
+          <button disabled={!offset} className="disabled:opacity-40" onClick={() => filter("page", String(offset / pageSize))}>Previous</button>
           <span>Page {offset / pageSize + 1}</span>
-          <button disabled={(query.data?.length ?? 0) <= pageSize} className="disabled:opacity-40" onClick={() => setOffset(offset + pageSize)}>Next</button>
+          <button disabled={(query.data?.length ?? 0) <= pageSize} className="disabled:opacity-40" onClick={() => filter("page", String(offset / pageSize + 2))}>Next</button>
         </div>
       )}
     </div>
@@ -90,13 +108,12 @@ function ScheduleRow({ item }: { item: ScheduleOverview }) {
         </div>
         <p className="mt-2 line-clamp-2 break-words text-slate-300">{item.message}</p>
         {item.needs_attention && <p className="mt-2 text-xs text-amber-300">
-          {item.state === "failed" ? "Dispatch failed. Check session access." :
-            item.state === "dispatching" ? "Delivery unconfirmed. Check the conversation." : "Check the last run."}
+          {item.attention_reason ? reasons[item.attention_reason] : "Check the conversation and the last run."}
         </p>}
       </div>
       <div>
         <p>{repeat ? intervals[repeat] || `Every ${repeat} minutes` : "Once"}</p>
-        <p className="mt-1 text-xs text-slate-400">{item.state === "active" ? `Next · ${formatDate(item.next_at)}` : "No upcoming delivery"}</p>
+        <p className="mt-1 text-xs text-slate-400">{item.state === "active" ? `${item.attention_reason === "overdue" ? "Due" : "Next"} · ${formatDate(item.next_at)}` : "No upcoming delivery"}</p>
       </div>
       <div>
         {item.last_run_id ? <Link className="inline-flex items-center gap-2 hover:underline" to={`/runs/${item.last_run_id}`}>

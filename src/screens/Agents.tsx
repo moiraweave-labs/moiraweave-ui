@@ -38,6 +38,7 @@ import {
   PermissionNotice,
   StateBadge
 } from "../components/common";
+import { DocumentDialog } from "../components/DocumentDialog";
 import { ScheduleDialog } from "../components/ScheduleDialog";
 import { NewModelAgent } from "../components/NewModelAgent";
 import { MessageBubble } from "../components/MessageBubble";
@@ -76,6 +77,9 @@ export function AgentConsole() {
     () => agents.find((item) => item.name === agent),
     [agent, agents]
   );
+  const model = (selectedAgent?.manifest?.spec as {
+    agent?: { adapter?: string; runtimeRequirements?: { mcp?: { enabled?: boolean } } }
+  } | undefined)?.agent;
   const requestedAgentKnown = Boolean(
     requestedAgent && agents.some((item) => item.name === requestedAgent)
   );
@@ -550,7 +554,12 @@ export function AgentConsole() {
       <Panel
         title={selected ? `Chat Session: ${selected.session_id.slice(0, 8)}` : "Chat Workspace"}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {selected && canAdmin && profile.data?.credential_type === "jwt" &&
+              ["ollama", "openai"].includes(model?.adapter ?? "") && (
+                <DocumentDialog key={`document-${selected.session_id}`} agent={agent} session={selected.session_id}
+                  tools={Boolean(model?.runtimeRequirements?.mcp?.enabled)} />
+            )}
             {selected && canAdmin && profile.data?.credential_type === "jwt" && (
               <ScheduleDialog key={selected.session_id} agent={agent} session={selected.session_id} />
             )}

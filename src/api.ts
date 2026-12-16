@@ -85,6 +85,8 @@ export type ScheduleInput = {
   every_minutes: number | null;
 };
 
+export type SessionDocument = { name: string; sections: number; mode: "semantic" | "keyword" };
+
 export type SessionSchedule = ScheduleInput & {
   state: "active" | "paused" | "dispatching" | "completed" | "failed";
   last_run_id: string | null;
@@ -672,6 +674,8 @@ export const api = {
     const suffix = params.toString() ? `?${params.toString()}` : "";
     return request<AgentSession[]>(`/v1/agents/${agent}/sessions${suffix}`);
   },
+  document: (agent: string, session: string, options?: RequestInit) =>
+    request<SessionDocument | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/document`, options),
   schedule: (agent: string, session: string) =>
     request<SessionSchedule | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule`),
   changeSchedule: (agent: string, session: string, action: ScheduleInput | "pause" | "delete") => {

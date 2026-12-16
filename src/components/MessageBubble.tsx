@@ -1,6 +1,8 @@
 import { Activity, Archive, Bot, CircleStop, User, RefreshCcw } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { AgentMessage } from "../api";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, type AgentMessage } from "../api";
 import { isActiveRunStatus } from "../utils";
 import { StateBadge } from "./common";
 
@@ -20,6 +22,7 @@ export function MessageBubble({
   onRetry?: (text: string) => void;
 }) {
   const isUser = message.role === "user";
+  const source = message.context?.document_source as { name?: unknown; sections?: unknown } | undefined;
   const canCancel = Boolean(message.run_id) && isActiveRunStatus(message.run_status);
   const selectedClass = selected
     ? isUser
@@ -44,6 +47,9 @@ export function MessageBubble({
           {isUser ? "You" : message.role === "assistant" ? "Agent" : message.role}
         </div>
         <div className="whitespace-pre-wrap leading-relaxed">{message.message}</div>
+        {isUser && typeof source?.name === "string" && Array.isArray(source.sections) && (
+          <DocumentSource name={source.name} sections={source.sections.filter(Number.isInteger)} runId={message.run_id} />
+        )}
         {hasReply && onRetry && (
           <button className="mt-2 flex items-center gap-1 text-xs text-emerald-200 hover:underline" onClick={() => onRetry(message.message)}>
             <RefreshCcw size={12}/>Retry
@@ -131,4 +137,26 @@ export function MessageBubble({
       )}
     </div>
   );
+}
+
+function DocumentSource({ name, sections, runId }: { name: string; sections: number[]; runId?: string | null }) {
+  const [open, setOpen] = useState(false);
+  const run = useQuery({
+    queryKey: ["run", runId],
+    queryFn: () => api.run(runId!),
+    enabled: open && Boolean(runId),
+    retry: false
+  });
+  const excerpts = run.data?.payload?.reference_sections;
+  if (!sections.length) return <p className="mt-2 text-xs text-slate-300">{name} · No matching sections</p>;
+  return <details className="mt-2 max-h-52 overflow-auto text-xs" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer break-words text-emerald-200">
+      {name} · {sections.map(n => `[${n}]`).join(" ")}
+    </summary>
+    {open && (run.isLoading ? <p>Loading excerpts…</p> : Array.isArray(excerpts) ?
+      excerpts.map(item => item && Number.isInteger(item.section) && typeof item.text === "string" &&
+        <blockquote key={item.section} className="mt-2 whitespace-pre-wrap break-words border-l border-emerald-300/50 pl-3 leading-relaxed">
+          [{item.section}] {item.text}
+        </blockquote>) : <p>Excerpts unavailable.</p>)}
+  </details>;
 }

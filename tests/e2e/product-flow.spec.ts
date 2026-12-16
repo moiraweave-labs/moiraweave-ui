@@ -133,6 +133,7 @@ const openClawWorkload: Workload = {
 async function mockApi(
   page: Page,
   options: {
+    modelAgent?: boolean;
     artifactLibraryFailure?: boolean;
     auditEventsFailure?: boolean;
     deploymentsFailure?: boolean;
@@ -156,6 +157,7 @@ async function mockApi(
   } = {}
 ) {
   const workloads: Workload[] = [];
+  let document: Record<string, unknown> | null = null;
   let schedule: Record<string, unknown> | null = null;
   const sessions: Array<{
     session_id: string;
@@ -697,6 +699,7 @@ async function mockApi(
             : demoWorkload;
       const createdWorkload = {
         ...templateWorkload,
+        ...(options.modelAgent && { manifest: { spec: { agent: { adapter: "ollama" } } } }),
         owner_subject: "admin",
         team_id: payload.team_id || null
       };
@@ -981,6 +984,13 @@ async function mockApi(
           }
         ]
       });
+      return;
+    }
+
+    if (path === "/v1/agents/demo-agent/sessions/session1/document") {
+      if (method === "PUT") document = { name: request.postDataJSON().name, sections: 1, mode: "keyword" };
+      if (method === "DELETE") document = null;
+      await json(document);
       return;
     }
 
@@ -1872,6 +1882,32 @@ test("uses mobile navigation, signs out and keeps credentials out of the dashboa
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByPlaceholder("Password")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("moiraweave.token"))).toBeNull();
+});
+
+test("attaches, replaces and removes a session document", async ({ page }) => {
+  await mockApi(page, { modelAgent: true });
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("link", { name: "Open agent console" }).click();
+  await page.getByRole("button", { name: "Start session" }).first().click();
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("Document");
+  const dialog = page.getByRole("dialog");
+  for (const name of ["guide.md", "notes.txt"]) {
+    await dialog.getByLabel("Choose document").setInputFiles({
+      name, mimeType: "text/plain", buffer: Buffer.from("Project Marigold")
+    });
+    await click(name === "guide.md" ? "Attach document" : "Replace document");
+    await click("1 document");
+    await expect(dialog.getByText(name)).toBeVisible();
+    await expect(dialog.getByText(/Keyword search/)).toBeVisible();
+  }
+  page.once("dialog", confirmation => confirmation.accept());
+  await click("Remove");
+  await expect(page.getByRole("button", { name: "Document", exact: true })).toBeVisible();
 });
 
 test("schedules, pauses, resumes and removes a recurring message", async ({ page }) => {

@@ -691,6 +691,11 @@ export const api = {
   },
   schedule: (agent: string, session: string) =>
     request<SessionSchedule | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule`),
+  resumeSchedule: (agent: string, session: string, next_at: string) =>
+    request<Pick<SessionSchedule, "state" | "next_at">>(
+      `/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule/resume`,
+      { method: "POST", body: JSON.stringify({ next_at }) }
+    ),
   changeSchedule: (agent: string, session: string, action: ScheduleInput | "pause" | "delete") => {
     const path = `/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule`;
     if (action === "pause") return request<SessionSchedule>(path + "/pause", { method: "POST" });

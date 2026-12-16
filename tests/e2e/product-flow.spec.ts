@@ -1020,6 +1020,12 @@ async function mockApi(
     }
 
     const schedulePath = "/v1/agents/demo-agent/sessions/session1/schedule";
+    if (path === schedulePath + "/resume" && method === "POST") {
+      if (schedule?.state !== "paused") return json({ detail: "Not paused" }, 409);
+      const { next_at } = request.postDataJSON();
+      schedule = { ...schedule, state: "active", next_at };
+      return json({ state: "active", next_at });
+    }
     if (path === schedulePath || path === schedulePath + "/pause") {
       if (method === "PUT") schedule = { ...request.postDataJSON(), state: "active" };
       if (method === "POST") schedule = { ...schedule, state: "paused" };
@@ -1989,6 +1995,30 @@ test("opens personal schedule alerts and clears the count after pausing a late m
   await expect(page.getByText("Review project activity")).toBeVisible();
 });
 
+test("refreshes a conflicting resume without replacing the schedule", async ({ page }) => {
+  await mockApi(page, { overdueSchedule: true });
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Schedules", exact: true }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByRole("button", { name: "Resume…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Send at")).toBeVisible();
+  const writes: string[] = [];
+  page.on("request", r => {
+    if (r.url().includes("/schedule") && ["PUT", "POST"].includes(r.method())) writes.push(r.method());
+  });
+  await page.route("**/schedule/resume", route => route.fulfill({ status: 409, json: { detail: "Already resumed" } }));
+  await page.route("**/session1/schedule", route => route.fulfill({ json: {
+    state: "active", message: "Changed in another tab", every_minutes: 15, next_at: "2099-01-01T10:00:00Z"
+  } }));
+  await dialog.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Could not confirm");
+  await expect(dialog.getByLabel("Message for demo-agent")).toHaveValue("Changed in another tab");
+  expect(writes).toEqual(["POST"]);
+});
+
 test("schedules, pauses, resumes and removes a recurring message", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await mockApi(page);
@@ -2003,7 +2033,7 @@ test("schedules, pauses, resumes and removes a recurring message", async ({ page
   await click("Schedule");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Message for demo-agent").fill("Summarize recent activity");
-  await dialog.getByLabel("Repeat").selectOption("60");
+  await dialog.getByRole("combobox", { name: "Repeat" }).selectOption("60");
   await click("Save schedule");
   await page.getByRole("link", { name: "Schedules", exact: true }).click();
   await expect(page.getByText("Hourly")).toBeVisible();
@@ -2013,17 +2043,28 @@ test("schedules, pauses, resumes and removes a recurring message", async ({ page
   await click("Pause");
   await expect(page.getByText("paused", { exact: true })).toBeVisible();
   await click("Resume…");
-  await expect(dialog.getByLabel("Repeat")).toHaveValue("60");
+  await expect(dialog.getByRole("combobox", { name: "Repeat" })).toBeDisabled();
+  await expect(dialog.getByLabel("Message for demo-agent")).not.toBeEditable();
+  await dialog.getByLabel("Send at").fill("2000-01-01T10:00");
   await click("Resume");
+  await expect(dialog.getByRole("alert")).toContainText("valid future time");
+  await dialog.getByLabel("Send at").fill("2099-01-01T10:00");
+  const next = await page.evaluate(() => new Date("2099-01-01T10:00").toISOString());
+  const request = page.waitForRequest(r => r.url().endsWith("/schedule/resume") && r.method() === "POST");
+  await click("Resume");
+  expect((await request).postDataJSON()).toEqual({ next_at: next });
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "demo-agent", exact: true }).click();
   await expect(page).toHaveURL(/session_id=session1/);
   await click("Scheduled");
   await click("Pause");
-  await expect(dialog.getByLabel("Repeat")).toHaveValue("60");
+  await expect(dialog.getByRole("combobox", { name: "Repeat" })).toHaveValue("60");
   await expect(dialog.getByLabel("Message for demo-agent")).toHaveValue("Summarize recent activity");
-  await click("Resume");
+  await dialog.getByLabel("Edit message or repeat interval").check();
+  await dialog.getByRole("combobox", { name: "Repeat" }).selectOption("15");
+  await click("Save and resume");
   await click("Scheduled");
+  await expect(dialog.getByRole("combobox", { name: "Repeat" })).toHaveValue("15");
   await click("Delete");
   await click("Delete schedule");
   await click("Schedule");

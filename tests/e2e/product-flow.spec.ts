@@ -156,6 +156,7 @@ async function mockApi(
   } = {}
 ) {
   const workloads: Workload[] = [];
+  let schedule: Record<string, unknown> | null = null;
   const sessions: Array<{
     session_id: string;
     agent_name: string;
@@ -980,6 +981,15 @@ async function mockApi(
           }
         ]
       });
+      return;
+    }
+
+    const schedulePath = "/v1/agents/demo-agent/sessions/session1/schedule";
+    if (path === schedulePath || path === schedulePath + "/pause") {
+      if (method === "PUT") schedule = { ...request.postDataJSON(), state: "active" };
+      if (method === "POST") schedule = { ...schedule, state: "paused" };
+      if (method === "DELETE") schedule = null;
+      await json(schedule);
       return;
     }
 
@@ -1862,6 +1872,34 @@ test("uses mobile navigation, signs out and keeps credentials out of the dashboa
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByPlaceholder("Password")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("moiraweave.token"))).toBeNull();
+});
+
+test("schedules, pauses, resumes and removes a recurring message", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByPlaceholder("Password").fill("demo-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "New workload" }).click();
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("link", { name: "Open agent console" }).click();
+  await page.getByRole("button", { name: "Start session" }).first().click();
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("Schedule");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Message for demo-agent").fill("Summarize recent activity");
+  await dialog.getByLabel("Repeat").selectOption("60");
+  await click("Save schedule");
+  await click("Scheduled");
+  await click("Pause");
+  await expect(dialog.getByLabel("Repeat")).toHaveValue("60");
+  await expect(dialog.getByLabel("Message for demo-agent")).toHaveValue("Summarize recent activity");
+  await click("Resume");
+  await click("Scheduled");
+  await click("Delete");
+  await click("Delete schedule");
+  await click("Schedule");
+  await expect(dialog.getByLabel("Message for demo-agent")).toHaveValue("");
 });
 
 test("anchors a short conversation above the composer and follows viewport changes", async ({ page }) => {

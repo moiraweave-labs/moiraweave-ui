@@ -79,6 +79,18 @@ export type ArtifactPreview = {
   size_bytes: number;
 };
 
+export type ScheduleInput = {
+  message: string;
+  next_at: string;
+  every_minutes: number | null;
+};
+
+export type SessionSchedule = ScheduleInput & {
+  state: "active" | "paused" | "dispatching" | "completed" | "failed";
+  last_run_id: string | null;
+  last_at: string | null;
+};
+
 export type AgentSession = {
   session_id: string;
   agent_name: string;
@@ -659,6 +671,14 @@ export const api = {
     if (options.offset !== undefined) params.set("offset", String(options.offset));
     const suffix = params.toString() ? `?${params.toString()}` : "";
     return request<AgentSession[]>(`/v1/agents/${agent}/sessions${suffix}`);
+  },
+  schedule: (agent: string, session: string) =>
+    request<SessionSchedule | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule`),
+  changeSchedule: (agent: string, session: string, action: ScheduleInput | "pause" | "delete") => {
+    const path = `/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule`;
+    if (action === "pause") return request<SessionSchedule>(path + "/pause", { method: "POST" });
+    if (action === "delete") return request<null>(path, { method: "DELETE" });
+    return request<SessionSchedule>(path, { method: "PUT", body: JSON.stringify(action) });
   },
   sessionHealth: (agent: string, sessionId: string) =>
     request<AgentSessionHealth>(`/v1/agents/${agent}/sessions/${sessionId}/health`),

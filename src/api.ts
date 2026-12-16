@@ -93,6 +93,13 @@ export type SessionSchedule = ScheduleInput & {
   last_at: string | null;
 };
 
+export type ScheduleOverview = SessionSchedule & {
+  agent_name: string;
+  session_id: string;
+  last_run_status: string | null;
+  needs_attention: boolean;
+};
+
 export type AgentSession = {
   session_id: string;
   agent_name: string;
@@ -676,6 +683,10 @@ export const api = {
   },
   document: (agent: string, session: string, options?: RequestInit) =>
     request<SessionDocument | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/document`, options),
+  schedules: (agent: string, state: string, limit: number, offset: number) => {
+    const params = new URLSearchParams({ agent, state, limit: String(limit), offset: String(offset) });
+    return request<ScheduleOverview[]>(`/v1/schedules?${params}`);
+  },
   schedule: (agent: string, session: string) =>
     request<SessionSchedule | null>(`/v1/agents/${encodeURIComponent(agent)}/sessions/${session}/schedule`),
   changeSchedule: (agent: string, session: string, action: ScheduleInput | "pause" | "delete") => {

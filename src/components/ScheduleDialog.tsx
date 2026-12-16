@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type ScheduleInput } from "../api";
 import { ErrorMessage } from "./common";
@@ -12,7 +12,8 @@ function localTime(value?: string) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 }
 
-export function ScheduleDialog({ agent, session }: { agent: string; session: string }) {
+export function ScheduleDialog({ agent, session, label }: { agent: string; session: string; label?: string }) {
+  const heading = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [remove, setRemove] = useState(false);
@@ -21,6 +22,7 @@ export function ScheduleDialog({ agent, session }: { agent: string; session: str
   const queryKey = ["schedule", agent, session];
   const query = useQuery({
     queryKey, queryFn: () => api.schedule(agent, session), retry: false,
+    enabled: !label || open,
     refetchInterval: open ? 5000 : 30000
   });
   const item = query.data;
@@ -29,7 +31,8 @@ export function ScheduleDialog({ agent, session }: { agent: string; session: str
     onMutate: () => cache.cancelQueries({ queryKey }),
     onSuccess: (result, action) => {
       cache.setQueryData(queryKey, result);
-      if (action !== "pause") dialog.current?.close();
+      void cache.invalidateQueries({ queryKey: ["schedules"] });
+      if (label || action !== "pause") dialog.current?.close();
     }
   });
   return (
@@ -42,13 +45,13 @@ export function ScheduleDialog({ agent, session }: { agent: string; session: str
           setOpen(true);
           dialog.current?.showModal();
         }}>
-        <CalendarClock size={15} className={item?.state === "active" ? "text-emerald-400" : ""} />
-        {item?.state === "active" ? "Scheduled" : "Schedule"}
+        {!label && <CalendarClock size={15} className={item?.state === "active" ? "text-emerald-400" : ""} />}
+        {label ?? (item?.state === "active" ? "Scheduled" : "Schedule")}
       </button>
-      <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby="schedule-heading"
+      <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby={heading}
         className="m-auto w-[min(460px,92vw)] rounded-xl border border-slate-700 bg-panel text-slate-100 backdrop:bg-black/60">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 id="schedule-heading" className="font-semibold">Schedule a message</h2>
+          <h2 id={heading} className="font-semibold">Schedule a message</h2>
           <button type="button" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} /></button>
         </header>
         {open && <div className="space-y-4 p-5 text-sm">

@@ -47,6 +47,22 @@ the server, the tool and the outcome alongside the answer.
 
 ![A successful inventory stock lookup returning 327 units](assets/mcp-inventory.png)
 
+## Schedule a message
+
+Sign in as an administrator and open one of your sessions under **Agents**.
+Select **Schedule**, enter a prompt and choose a future time in the displayed
+time zone. Send it once or repeat every 15 minutes, hour, 24 hours or 7 days.
+The gateway keeps sending messages when the browser is closed.
+
+![Schedule dialog for an hourly message to Atlas](assets/schedule.png)
+
+Open **Scheduled** to edit or pause. To resume, open **Schedule**, check the
+next delivery time and select **Resume**. Deleting the schedule preserves the
+conversation. Use **View last run** to inspect the result. If delivery was
+interrupted, check the chat before scheduling another message.
+
+Requires a gateway with the session schedules API and its PostgreSQL migration.
+
 ## Features
 
 - Guided workload creation from templates plus next-step actions and advanced

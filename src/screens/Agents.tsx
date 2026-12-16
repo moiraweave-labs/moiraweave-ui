@@ -38,6 +38,7 @@ import {
   PermissionNotice,
   StateBadge
 } from "../components/common";
+import { ScheduleDialog } from "../components/ScheduleDialog";
 import { NewModelAgent } from "../components/NewModelAgent";
 import { MessageBubble } from "../components/MessageBubble";
 import {
@@ -52,7 +53,7 @@ import {
 type HistoryFilter = "all" | "active" | "attention" | "artifacts";
 
 export function AgentConsole() {
-  const { canOperate, canAdmin } = useAuthProfile();
+  const { canOperate, canAdmin, profile } = useAuthProfile();
   const workloads = useQuery({ queryKey: ["workloads"], queryFn: api.workloads });
   const agents = useMemo(
     () => (workloads.data || []).filter((item) => item.type === "agent-service"),
@@ -549,17 +550,22 @@ export function AgentConsole() {
       <Panel
         title={selected ? `Chat Session: ${selected.session_id.slice(0, 8)}` : "Chat Workspace"}
         action={
-          <select
-            className="rounded-lg border border-slate-800 bg-inset px-2.5 py-1.5 text-xs font-semibold text-slate-300 outline-none focus:border-slate-700 disabled:opacity-50"
-            disabled={!selected || historyItems.length === 0}
-            onChange={(event) => setHistoryFilter(event.target.value as HistoryFilter)}
-            aria-label="Filter messages" value={historyFilter}
-          >
-            <option value="all">All messages</option>
-            <option value="active">Active runs</option>
-            <option value="attention">Needs attention</option>
-            <option value="artifacts">With artifacts</option>
-          </select>
+          <div className="flex items-center gap-2">
+            {selected && canAdmin && profile.data?.credential_type === "jwt" && (
+              <ScheduleDialog key={selected.session_id} agent={agent} session={selected.session_id} />
+            )}
+            <select
+              className="rounded-lg border border-slate-800 bg-inset px-2.5 py-1.5 text-xs font-semibold text-slate-300 outline-none focus:border-slate-700 disabled:opacity-50"
+              disabled={!selected || historyItems.length === 0}
+              onChange={(event) => setHistoryFilter(event.target.value as HistoryFilter)}
+              aria-label="Filter messages" value={historyFilter}
+            >
+              <option value="all">All messages</option>
+              <option value="active">Active runs</option>
+              <option value="attention">Needs attention</option>
+              <option value="artifacts">With artifacts</option>
+            </select>
+          </div>
         }
       >
         <div className="conversation">

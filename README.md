@@ -47,13 +47,21 @@ the server, the tool and the outcome alongside the answer.
 
 ![A successful inventory stock lookup returning 327 units](assets/mcp-inventory.png)
 
-## Ask questions about a document
+## Ask questions about session documents
 
 Sign in as an administrator and open your own Ollama or OpenAI-compatible
-agent session with MCP tools disabled. Select **Document** and attach one
-UTF-8 `.txt` or `.md` file of up to 32,000 characters. Ask a specific
-question about the file. Expand the filename under your question to compare
-the numbered excerpts with the model's answer. Models can cite incorrectly.
+agent session with MCP tools disabled. Select **Document** and choose up to
+eight files together. Use unique names and keep the combined text under
+32,000 characters. Selecting a replacement set replaces all previous files.
+
+The console reads UTF-8 text, Markdown and PDFs with selectable text.
+It extracts PDF text in the browser and sends the file name and extracted
+text to the gateway. Each PDF can contain up to 100 pages and weigh up to
+10 MB. Unlock protected PDFs and run OCR on scanned pages before attaching.
+
+Ask a question and expand the source below it. Compare the numbered
+excerpts with the answer. A citation like `[2]` identifies a section,
+not a page number. Models can cite incorrectly.
 
 Each direct or scheduled question sends up to three matching excerpts to
 the configured model provider. Use only material you can share with that
@@ -61,9 +69,9 @@ provider and anyone who can inspect the run. Removing or replacing a file
 preserves prior run inputs, replies and chat history. Start a new session
 to ask questions without that history.
 
-![Session document and search mode in the agent console](assets/session-document.png)
+![Gemma cites an excerpt from launch.pdf alongside a Markdown source](assets/session-library.png)
 
-Open **1 document** to check the search mode, replace the file or remove it.
+Open the document count to check the search mode, replace files or remove them.
 Keyword mode uses terms from the question. Semantic mode uses the gateway's
 local embedding model. This feature requires the session document API.
 

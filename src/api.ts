@@ -85,7 +85,7 @@ export type ScheduleInput = {
   every_minutes: number | null;
 };
 
-export type SessionDocument = { name: string; sections: number; mode: "semantic" | "keyword" };
+export type SessionDocument = { files?: string[]; name: string; sections: number; mode: "semantic" | "keyword" };
 
 export type SessionSchedule = ScheduleInput & {
   state: "active" | "paused" | "dispatching" | "completed" | "failed";

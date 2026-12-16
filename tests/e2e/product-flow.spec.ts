@@ -988,7 +988,12 @@ async function mockApi(
     }
 
     if (path === "/v1/agents/demo-agent/sessions/session1/document") {
-      if (method === "PUT") document = { name: request.postDataJSON().name, sections: 1, mode: "keyword" };
+      if (method === "PUT") {
+        const { name, documents } = request.postDataJSON();
+        document = documents
+          ? { name: "2 documents", files: documents.map((d: {name: string}) => d.name), sections: 2, mode: "keyword" }
+          : { name, sections: 1, mode: "keyword" };
+      }
       if (method === "DELETE") document = null;
       await json(document);
       return;
@@ -1905,6 +1910,27 @@ test("attaches, replaces and removes a session document", async ({ page }) => {
     await expect(dialog.getByText(name)).toBeVisible();
     await expect(dialog.getByText(/Keyword search/)).toBeVisible();
   }
+  const pdf = await page.context().newPage();
+  await pdf.setContent("<h1>Project Marigold</h1><p>Launch code ORCHID-742</p>");
+  const buffer = await pdf.pdf();
+  await pdf.close();
+  const chooser = dialog.getByLabel("Choose document");
+  await chooser.setInputFiles({ name: "broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("invalid") });
+  await click("Replace document");
+  await expect(dialog.getByText(/Cannot read this PDF/)).toBeVisible();
+  await expect(dialog.getByText("notes.txt")).toBeVisible();
+  await chooser.setInputFiles([
+    { name: "launch.pdf", mimeType: "application/pdf", buffer },
+    { name: "guide.md", mimeType: "text/markdown", buffer: Buffer.from("Team guide") }
+  ]);
+  const sent = page.waitForRequest(req => req.method() === "PUT" && req.url().endsWith("/document"));
+  await click("Replace all files");
+  const payload = (await sent).postDataJSON();
+  expect(payload.documents[0].text).toContain("ORCHID-742");
+  expect(payload.documents[1]).toEqual({ name: "guide.md", text: "Team guide" });
+  await click("2 documents");
+  await expect(dialog.getByText("launch.pdf")).toBeVisible();
+  await expect(dialog.getByText("guide.md")).toBeVisible();
   page.once("dialog", confirmation => confirmation.accept());
   await click("Remove");
   await expect(page.getByRole("button", { name: "Document", exact: true })).toBeVisible();

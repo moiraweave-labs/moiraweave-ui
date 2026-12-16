@@ -4,6 +4,7 @@ import {
   Activity,
   Archive,
   Bot,
+  CalendarClock,
   Box,
   LogIn,
   LogOut,
@@ -30,16 +31,19 @@ import { Artifacts } from "./screens/Artifacts";
 import { Health } from "./screens/Health";
 import { RunDetail } from "./screens/RunDetail";
 import { Runs } from "./screens/Runs";
+import { Schedules } from "./screens/Schedules";
 import { Security } from "./screens/Security";
 import { Workloads } from "./screens/Workloads";
 
 function Shell() {
   const [token, updateToken] = useState(getToken());
   const auth = useAuthProfile();
+  const canSchedule = auth.canAdmin && auth.profile.data?.credential_type === "jwt";
   const nav = [
     { to: "/", label: "Workloads", icon: Box },
     { to: "/runs", label: "Runs", icon: Activity },
     { to: "/agents", label: "Agents", icon: Bot },
+    ...(canSchedule ? [{ to: "/schedules", label: "Schedules", icon: CalendarClock }] : []),
     { to: "/artifacts", label: "Artifacts", icon: Archive },
     { to: "/operations", label: "Operations", icon: Server },
     { to: "/security", label: "Security", icon: KeyRound }
@@ -105,12 +109,13 @@ function Shell() {
         </div>
       </aside>
       <main className="workspace">
-        <h1>{current?.label ?? "Run details"}</h1>
+        <h1>{current?.label ?? (pathname === "/schedules" ? "Schedules" : "Run details")}</h1>
             <Routes>
               <Route path="/" element={<Workloads />} />
               <Route path="/runs" element={<Runs />} />
               <Route path="/runs/:runId" element={<RunDetail />} />
               <Route path="/agents" element={<AgentConsole />} />
+              <Route path="/schedules" element={canSchedule ? <Schedules /> : <p>Sign in as an administrator to view schedules.</p>} />
               <Route path="/artifacts" element={<Artifacts />} />
               <Route path="/operations" element={<Health />} />
               <Route path="/security" element={<Security />} />

@@ -89,7 +89,20 @@ next delivery time and select **Resume**. Deleting the schedule preserves the
 conversation. Use **View last run** to inspect the result. If delivery was
 interrupted, check the chat before scheduling another message.
 
-Requires a gateway with the session schedules API and its PostgreSQL migration.
+### Manage your schedules
+
+Open **Schedules** to review your own sessions across agents. Filter by
+agent name or status. Pause directly from a row or choose **Edit** to
+change the message and delivery time. Select the agent name to return to
+the conversation. The list refreshes every 15 seconds.
+
+![Schedules for three agents with active and paused messages](assets/schedules.png)
+
+**Needs attention** includes failed dispatches, deliveries pending for
+over five minutes, and failed or lost runs. Check **Last run** for the
+execution result. A completed schedule only means its message was queued.
+
+Requires a gateway with the session schedules migration and `GET /v1/schedules`.
 
 ## Features
 

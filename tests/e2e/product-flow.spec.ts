@@ -999,6 +999,17 @@ async function mockApi(
       return;
     }
 
+    if (path === "/v1/schedules") {
+      const state = url.searchParams.get("state");
+      const agent = url.searchParams.get("agent") || "";
+      const matches = "demo-agent".includes(agent) && (state === "all" || schedule?.state === state);
+      await json(schedule && matches ? [{
+        ...schedule, agent_name: "demo-agent", session_id: "session1",
+        last_at: null, last_run_id: null, last_run_status: null, needs_attention: false
+      }] : []);
+      return;
+    }
+
     const schedulePath = "/v1/agents/demo-agent/sessions/session1/schedule";
     if (path === schedulePath || path === schedulePath + "/pause") {
       if (method === "PUT") schedule = { ...request.postDataJSON(), state: "active" };
@@ -1952,6 +1963,19 @@ test("schedules, pauses, resumes and removes a recurring message", async ({ page
   await dialog.getByLabel("Message for demo-agent").fill("Summarize recent activity");
   await dialog.getByLabel("Repeat").selectOption("60");
   await click("Save schedule");
+  await page.getByRole("link", { name: "Schedules", exact: true }).click();
+  await expect(page.getByText("Hourly")).toBeVisible();
+  await page.getByLabel("Schedule status").selectOption("attention");
+  await expect(page.getByText("No schedules match this view.")).toBeVisible();
+  await page.getByLabel("Schedule status").selectOption("all");
+  await click("Pause");
+  await expect(page.getByText("paused", { exact: true })).toBeVisible();
+  await click("Resume…");
+  await expect(dialog.getByLabel("Repeat")).toHaveValue("60");
+  await click("Resume");
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "demo-agent", exact: true }).click();
+  await expect(page).toHaveURL(/session_id=session1/);
   await click("Scheduled");
   await click("Pause");
   await expect(dialog.getByLabel("Repeat")).toHaveValue("60");
